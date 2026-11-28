@@ -125,7 +125,8 @@
       if (!session?.token || timer !== undefined) return;
       timer = schedule(() => {
         timer = undefined;
-        sync();
+        if (session?.pending) queue(Math.max(1000, delay));
+        else sync();
       }, delay);
     }
 
@@ -133,30 +134,39 @@
       const current = session;
       if (!current?.token) return;
       if (current.pending) return current.pending;
-      cancel(timer);
-      timer = undefined;
       const saved = load();
       const dirty = JSON.stringify(saved) !== JSON.stringify(current.cloud);
       if (!dirty && !pull) return true;
+      // A passive refresh can see work another tab queued in shared storage.
+      const observeShared = pull && dirty && timer === undefined;
+      const upload = dirty && !observeShared;
+      cancel(timer);
+      timer = undefined;
+      if (upload) current.submittedCheckpoints.add(JSON.stringify(saved.puzzle));
       const key = profile;
       current.pending = (async () => {
         try {
-          const reply = dirty
+          const reply = upload
             ? await request("/v1/save", { method: "PUT", token: current.token, keepalive,
               body: { revision: current.revision, save: saved } })
             : await request("/v1/save", { token: current.token });
           if (session !== current) return;
           if (!Number.isSafeInteger(reply.revision) || reply.revision < current.revision) throw new Error("unavailable");
           const cloud = parseSave(reply.save);
-          const cloudChangedCheckpoint = (!dirty || reply.error === "conflict")
-            && !sameCheckpoint(current.cloud.puzzle, cloud.puzzle);
           const local = loadRecord(key);
+          const editedDuringRequest = !sameCheckpoint(saved.puzzle, local.save.puzzle);
+          if (!upload && (observeShared || editedDuringRequest)
+            && !sameCheckpoint(local.save.puzzle, cloud.puzzle)) return false;
+          // A conflict can acknowledge an earlier upload whose reply was lost.
+          const cloudChangedCheckpoint = !sameCheckpoint(current.cloud.puzzle, cloud.puzzle)
+            && (!upload || (reply.error === "conflict" && !current.submittedCheckpoints.has(JSON.stringify(cloud.puzzle))));
+          current.submittedCheckpoints.clear();
           const combined = mergeSaves(local.save, cloud, cloudChangedCheckpoint ? cloud.puzzle : local.save.puzzle);
           current.revision = reply.revision;
           current.cloud = cloud;
           const persisted = persist(key, combined, local.stored);
           const pending = JSON.stringify(combined) !== JSON.stringify(cloud);
-          if (pending) queue(3000);
+          if (pending && !observeShared) queue(3000);
           updateStatus(pending
             ? (persisted ? "Progress saved on this device. Cloud sync pending." : "Cloud sync pending.")
             : "Cloud save up to date.");
@@ -167,8 +177,8 @@
             current.token = undefined;
             updateStatus("Session expired. Sign in again to sync your saved progress.");
           } else {
-            queue(30000);
-            updateStatus("Cloud sync paused. This device will retry when it can.");
+            if (upload) queue(30000);
+            updateStatus(upload ? "Cloud sync paused. This device will retry when it can." : "Cloud refresh paused.");
           }
           return false;
         } finally {
@@ -204,7 +214,7 @@
       const localGuest = copyGuest ? load(guest) : emptySave;
       profile = key;
       const previous = session;
-      session = { token: reply.token, displayName, username, revision: reply.revision, cloud: remote };
+      session = { token: reply.token, displayName, username, revision: reply.revision, cloud: remote, submittedCheckpoints: new Set() };
       if (previous?.token && previous.token !== session.token) discardSession(previous.token);
       const local = loadRecord();
       const save = mergeSaves(mergeSaves(local.save, remote), localGuest);
@@ -285,6 +295,9 @@
         updateStatus("Guest progress copied to your account.");
       },
       sync,
+      flush() {
+        if (timer !== undefined) return sync({ keepalive: true });
+      },
       authenticate,
       discardSession,
       acceptProviderSession(reply) {
@@ -417,17 +430,19 @@
       if (!menuVisible) panel?.close();
     }
   };
-  window.addEventListener("online", () => saves.sync({ pull: menuVisible }));
-  window.addEventListener("pagehide", () => saves.sync({ keepalive: true }));
+  window.addEventListener("online", () => {
+    if (menuVisible) saves.sync({ pull: true });
+    else saves.flush();
+  });
+  window.addEventListener("pagehide", () => saves.flush());
   window.addEventListener("storage", event => {
     if (event.key?.startsWith(prefix)) {
       saves.reconcileStorage(event.key, event.newValue);
       panel?.refresh();
-      saves.sync();
     }
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") saves.sync({ keepalive: true });
+    if (document.visibilityState === "hidden") saves.flush();
     else if (menuVisible) {
       saves.sync({ pull: true });
       panel?.resume();
