@@ -354,7 +354,9 @@
   entry.className = "player-saves-entry";
   entry.textContent = "Player saves";
   entry.hidden = true;
-  document.body.appendChild(entry);
+  const webActions = document.querySelector("#game-web-actions");
+  if (webActions) webActions.prepend(entry);
+  else document.body.appendChild(entry);
 
   const saves = createPlayerSaves({
     storage: { getItem: key => localStorage.getItem(key), setItem: (key, data) => localStorage.setItem(key, data) },
@@ -412,6 +414,7 @@
     write: saves.write,
     writeCheckpoint: saves.writeCheckpoint,
     setMenuVisible(visible) {
+      if (webActions) webActions.hidden = !visible;
       menuVisible = visible && canOpenPanel;
       entry.hidden = !menuVisible;
       if (!menuVisible) panel?.close();

@@ -355,6 +355,7 @@
           <section aria-label="Personal bests"><h2>Personal bests</h2><dl>${Object.entries(modes).map(([key, label]) =>
             `<div><dt>${label}</dt><dd data-score="${key}">0</dd></div>`).join("")}</dl><p id="player-checkpoint"></p></section>
           <section id="player-auth">
+            <p><a href="https://ramseyfireborngames.com/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
           <div id="player-provider-choices">
             <h2 id="player-auth-title" tabindex="-1">Sign in or create an account</h2>
             <div class="player-auth-providers">
