@@ -9,7 +9,7 @@ const contentToCache = [
   "index.html",
   "TemplateData/style.css?v=" + version,
   "TemplateData/player-saves.css?v=" + version,
-  "TemplateData/player-saves.js?v=" + version + "&privacy=1",
+  "TemplateData/player-saves.js?v=" + version + "&privacy=2",
   "manifest.webmanifest?v=" + version,
   "TemplateData/asteroids-favicon-32.png?v=" + version,
   "TemplateData/favicon.ico?v=" + version,

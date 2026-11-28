@@ -33,26 +33,6 @@
     <link rel="stylesheet" href="TemplateData/player-saves.css?v=2026.11.28.4-daed1381" media="print" onload="this.media='all'">
     <link rel="manifest" href="manifest.webmanifest?v=2026.11.28.4-daed1381">
     <style>
-      #game-web-actions {
-        position: fixed;
-        z-index: 2;
-        top: max(8px, env(safe-area-inset-top));
-        left: max(8px, env(safe-area-inset-left));
-        gap: 8px;
-      }
-      #game-web-actions:not([hidden]) { display: flex; }
-      #game-web-actions .player-saves-entry { position: static; }
-      #game-web-actions a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0 13px;
-        border: 1px solid #376078;
-        border-radius: 9px;
-        background: #10293b;
-        color: #e7f9ff;
-        font: 700 .875rem system-ui, sans-serif;
-      }
       .player-saves-panel a { color: #9ff4ff; }
     </style>
   </head>
@@ -201,10 +181,7 @@
         </div>
       </div>
     </dialog>
-    <nav id="game-web-actions" aria-label="Game settings">
-      <a href="https://ramseyfireborngames.com/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
-    </nav>
-    <script defer id="player-save-bridge" src="TemplateData/player-saves.js?v=2026.11.28.4-daed1381&amp;privacy=1"></script>
+    <script defer id="player-save-bridge" src="TemplateData/player-saves.js?v=2026.11.28.4-daed1381&amp;privacy=2"></script>
     <script>
       const buildVersion = encodeURIComponent("2026.11.28.4-daed1381");
 
