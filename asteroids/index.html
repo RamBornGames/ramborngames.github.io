@@ -227,9 +227,11 @@
       const preview = page.searchParams.get("install-preview");
       const installPreview = preview === "ios" ? "ios-safari" : preview === "android" ? "android-chrome" : preview;
       const previewingInstall = /^(ios-(safari|chrome|other)|android-(chrome|firefox|samsung|other))$/.test(installPreview);
-      const modeMetricsEnabled = !previewingInstall && page.origin === "https://ramborngames.github.io"
-        && page.pathname.startsWith("/asteroids/")
-        && !navigator.globalPrivacyControl && navigator.doNotTrack !== "1" && window.doNotTrack !== "1";
+      const metricsAvailable = !previewingInstall && page.origin === "https://ramborngames.github.io"
+        && page.pathname.startsWith("/asteroids/");
+      const aggregateMetricsEnabled = metricsAvailable
+        && (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || window.doNotTrack === "1");
+      const modeMetricsEnabled = metricsAvailable && !aggregateMetricsEnabled;
       const metricsEnabled = modeMetricsEnabled && !directLaunch;
       const navigationKey = "asteroids.metrics.startup";
       let startupOrigin = performance.timeOrigin;
@@ -486,6 +488,16 @@
         }
       }
 
+      function reportAggregate(metric, bucket) {
+        fetch(metricsBase + "aggregate", {
+          method: "POST",
+          body: metric + "," + bucket,
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          keepalive: true
+        }).catch(() => {});
+      }
+
       function trackModeSessions() {
         // The indices match ArcadeMetrics.Mode in Unity.
         const modes = [null, "rhythm", "puzzle", "tap", "launch"];
@@ -494,9 +506,13 @@
         let session = null;
         let heartbeat = null;
 
-        async function report(current) {
+        function playTime(current) {
           const visibleMs = current.visibleSince === null ? 0 : performance.now() - current.visibleSince;
-          const playMs = Math.min(86400000, Math.round(current.elapsed + visibleMs));
+          return Math.min(86400000, Math.round(current.elapsed + visibleMs));
+        }
+
+        async function report(current) {
+          const playMs = playTime(current);
           if (playMs <= current.sentMs) return;
           current.sentMs = playMs;
           try {
@@ -518,7 +534,7 @@
           if (session?.visibleSince != null) {
             session.elapsed += performance.now() - session.visibleSince;
             session.visibleSince = null;
-            report(session);
+            if (session.id) report(session);
           }
         }
 
@@ -529,8 +545,14 @@
         function leave() {
           selection = null;
           if (!session) return;
-          clearInterval(heartbeat);
-          report(session);
+          if (session.id) {
+            clearInterval(heartbeat);
+            report(session);
+          } else {
+            const playMs = playTime(session);
+            const band = [15000, 60000, 180000, 600000, 1800000].filter(limit => playMs >= limit).length + 1;
+            reportAggregate(session.mode, band);
+          }
           session = null;
         }
 
@@ -553,13 +575,15 @@
               const visible = document.visibilityState === "visible";
               const loadMs = entering.loadStarted === null ? 0 : Math.max(1, Math.round(now - entering.loadStarted));
               session = {
-                id: crypto.randomUUID(), mode: entering.mode, elapsed: 0, sentMs: -1,
+                id: modeMetricsEnabled ? crypto.randomUUID() : null, mode: entering.mode, elapsed: 0, sentMs: -1,
                 visibleSince: visible ? now : null, loadMs: visible && loadMs > 0 && loadMs <= 300000 ? loadMs : null
               };
-              report(session);
-              heartbeat = setInterval(() => {
-                if (session?.visibleSince != null) report(session);
-              }, 30000);
+              if (session.id) {
+                report(session);
+                heartbeat = setInterval(() => {
+                  if (session?.visibleSince != null) report(session);
+                }, 30000);
+              }
             }));
           }
         };
@@ -574,7 +598,9 @@
         });
       }
 
-      if (modeMetricsEnabled && typeof crypto.randomUUID === "function") trackModeSessions();
+      if (aggregateMetricsEnabled || (modeMetricsEnabled && typeof crypto.randomUUID === "function")) {
+        trackModeSessions();
+      }
 
       function loadUnity() {
         const script = document.createElement("script");
@@ -594,6 +620,7 @@
             requestAnimationFrame(() => requestAnimationFrame(() => {
               // A visible install CTA still blocks the canvas even when Unity is ready.
               if (metricsEnabled && foregroundStartup && !installDialog?.open) reportStartup();
+              if (aggregateMetricsEnabled && !directLaunch) reportAggregate("load", 0);
               setTimeout(() => runtime.SendMessage("WebDeferredContent", "BeginLoading"), 1000);
             }));
           }).catch(function (message) {
