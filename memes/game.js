@@ -27,11 +27,11 @@ function settings(s) {
   return `<section class="ms-panel ms-settings"><h3>${icon('settings')} Room settings</h3>
     ${
       host && s.phase === 'lobby'
-        ? `<div class="ms-fields">
+        ? `<form data-form="settings"><div class="ms-fields">
       ${select('mode', 'Game mode', Object.entries(modes))}
       ${number('rounds', 'Rounds', 1, 10)}
       ${number('seconds', 'Caption time (sec)', 30, 300)}
-      ${number('max', 'Player limit', Math.max(2, s.players.length), 30)}
+      ${number('max', 'Player limit', 2, 30)}
     </div>
     <p class="ms-hint ms-mode-note">${modeRules[s.mode]}</p>
     <div class="ms-toggles">
@@ -41,7 +41,7 @@ function settings(s) {
       ${toggle('family', 'Family-friendly word filter', s.settings.family)}
       ${toggle('leaderDecides', 'Host advances round recaps', s.settings.leaderDecides)}
       ${toggle('allowLateJoin', 'Allow spectators to join mid-game', s.settings.allowLateJoin)}
-    </div>`
+    </div><button type="submit" class="ms-btn ms-acid ms-apply" disabled>Save room settings</button></form>`
         : `<dl class="ms-facts"><div><dt>Mode</dt><dd>${modes[s.mode]}</dd></div><div><dt>Rounds</dt><dd>${s.rounds}</dd></div><div><dt>Caption time</dt><dd>${s.mode === 'relaxed' ? 'Unlimited' : s.seconds + ' sec'}</dd></div></dl>`
     }
   </section>`;
@@ -65,7 +65,7 @@ function lobby(s, me) {
     <p>${countdown ? 'The first round is about to begin.' : enough ? startHint : 'Invite at least one more player to start.'}</p></div>
     <div class="ms-actions">${button('ready', me.ready ? 'Cancel ready' : 'I’m ready', me.ready ? 'x' : 'check', 'ms-acid')}
     ${!countdown && s.hostId === s.me ? button('start', 'Start game', 'play', '', enough ? '' : 'disabled') : ''}</div>
-  </section>${settings(s)}`;
+  </section>`;
 }
 
 function caption(s) {
@@ -215,7 +215,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
       <button type="button" data-command="leave" class="ms-btn ms-quiet">${icon('leave', 18)} Leave room</button></header>
     <span role="status" class="ms-sr" data-phase-status></span>
     <div class="ms-clock" hidden><span>${icon('timer', 18)} <b data-clock-label></b></span><time></time><progress max="100" aria-label="Time remaining"></progress></div>
-    <div class="ms-layout"><div class="ms-main"></div><aside class="ms-side">
+    <div class="ms-layout"><div class="ms-main"><div class="ms-stage-slot"></div><div class="ms-settings-slot"></div></div><aside class="ms-side">
       <section class="ms-panel ms-people"></section>
       <details class="ms-panel ms-chat"><summary>${icon('chat')} Room chat</summary>
         <ul class="ms-messages" role="log" aria-label="Room messages"></ul>
@@ -226,7 +226,8 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
     </aside></div><dialog class="ms-dialog"></dialog></div>`;
 
   const view = root.querySelector('.ms-room');
-  const main = view.querySelector('.ms-main');
+  const main = view.querySelector('.ms-stage-slot');
+  const settingsSlot = view.querySelector('.ms-settings-slot');
   const clock = view.querySelector('.ms-clock');
   const dialog = view.querySelector('dialog');
   const prev = new WeakMap();
@@ -331,14 +332,10 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
     setDraft(
       s.phase === 'create' && s.templateId && !s.lines ? `ms-draft-${s.code}-${s.me}-${s.round}` : '',
     );
-    const focusedOption = document.activeElement?.dataset?.option;
+    update(settingsSlot, inLobby ? settings(s) : '');
+    const seats = settingsSlot.querySelector('[data-option="max"]');
+    if (seats) seats.min = Math.max(2, s.players.length);
     if (update(main, stage(s, me))) {
-      if (focusedOption) {
-        const replacement = [...main.querySelectorAll('[data-option]')].find(
-          (el) => el.dataset.option === focusedOption,
-        );
-        replacement?.focus({ preventScroll: true });
-      }
       const form = main.querySelector('[data-form="caption"]');
       if (form) paintDraft(form, true);
     }
@@ -389,6 +386,24 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
     dialog.querySelector('[data-command="close"]')?.focus();
   }
 
+  async function saveSettings(form) {
+    if (!form.reportValidity()) return false;
+    const changes = { type: 'settings' };
+    for (const input of form.querySelectorAll('[data-option]')) {
+      changes[input.dataset.option] =
+        input.type === 'checkbox'
+          ? input.checked
+          : input.type === 'number'
+            ? input.valueAsNumber
+            : input.value;
+    }
+    if (!(await send(changes, form.querySelector('[type="submit"]')))) return false;
+    toast('Room settings saved.');
+    const saved = settingsSlot.querySelector('[type="submit"]');
+    if (saved) saved.disabled = true;
+    return true;
+  }
+
   async function onClick(event) {
     const target = event.target.closest('button[data-command]');
     if (!target || !state || target.disabled) return;
@@ -433,6 +448,10 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
       return;
     }
 
+    if (type === 'start' || type === 'ready') {
+      const unsaved = settingsSlot.querySelector('button[type="submit"]:enabled');
+      if (unsaved && !(await saveSettings(unsaved.form))) return;
+    }
     const payload = { type };
     if (type === 'ready') payload.ready = !me.ready;
     if (type === 'vote' || type === 'buddy') payload.entryId = state.entry.id;
@@ -452,6 +471,10 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
     const form = event.target;
     if (!form.dataset.form) return;
     event.preventDefault();
+    if (form.dataset.form === 'settings') {
+      await saveSettings(form);
+      return;
+    }
     if (form.dataset.form === 'caption') {
       if (
         await send(
@@ -472,25 +495,18 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
     }
   }
 
-  async function onChange(event) {
-    const input = event.target;
-    const key = input.dataset.option;
-    if (!key) return;
-    const value =
-      input.type === 'checkbox'
-        ? input.checked
-        : input.type === 'number'
-          ? input.valueAsNumber
-          : input.value;
-    if (!input.checkValidity()) toast(input.validationMessage);
-    if (input.checkValidity() && (await send({ type: 'settings', [key]: value }, input))) return;
-    if (input.type === 'checkbox') input.checked = state.settings[key];
-    else input.value = state.settings[key];
-  }
-
   view.addEventListener('click', onClick);
   view.addEventListener('submit', onSubmit);
-  view.addEventListener('change', onChange);
+  function markSettings(event) {
+    if (!event.target.dataset.option) return;
+    const form = event.target.form;
+    form.querySelector('[type="submit"]').disabled = false;
+    if (event.target.dataset.option === 'mode') {
+      form.querySelector('.ms-mode-note').textContent = modeRules[event.target.value];
+    }
+  }
+  view.addEventListener('input', markSettings);
+  view.addEventListener('change', markSettings);
   view.addEventListener('input', (event) => {
     const form = event.target.closest('[data-form="caption"]');
     if (form) paintDraft(form);

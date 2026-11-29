@@ -700,3 +700,11 @@
     min-width: 44px;
   }
 }
+
+.ms-stage-slot,
+.ms-settings-slot {
+  display: contents;
+}
+.ms-apply {
+  margin-top: 14px;
+}
