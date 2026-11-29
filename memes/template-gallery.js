@@ -1,24 +1,96 @@
-import { templates, templateById } from './catalog.js?v=4';
-import { captionLimit } from './template-layouts.js?v=4';
-import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate } from './meme-card.js?v=4';
+import { templates, templateById } from './catalog.js?v=5';
+import { captionLimit } from './template-layouts.js?v=5';
+import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate } from './meme-card.js?v=5';
 import { esc } from './ui.js';
 
-const featured = templates.filter((template) => template.boxes).sort((a, b) => b.since - a.since);
+const sortRank = (template) => template.rank ?? Infinity;
+const ordered = [...templates].sort((a, b) =>
+  sortRank(a) === sortRank(b) ? 0 : sortRank(a) - sortRank(b));
+const filters = {
+  all: ['All templates', () => true],
+  popular: ['Popular formats', (entry) => Boolean(entry.format)],
+  layouts: ['Positioned captions', (entry) => Boolean(entry.boxes)],
+  stills: ['Still images', (entry) => !entry.poster],
+  gifs: ['GIFs', (entry) => entry.src.endsWith('.gif')],
+  video: ['Video loops', (entry) => entry.src.endsWith('.mp4')],
+};
+const pageSize = 18;
+const searchable = (value) => value.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ');
+const searchText = new Map(ordered.map((entry) => [entry.id,
+  searchable([entry.id, entry.title, entry.alt, entry.author, entry.format].filter(Boolean).join(' '))]));
 
 export function setupTemplateGallery({ panel, openPanel, notify }) {
-  function open() {
-    openPanel('Template gallery', `<div class="ms-template-gallery"><div class="ms-gallery">${featured.map((entry) => `
+  let filter, query, page;
+
+  function drawList() {
+    const list = panel.querySelector('[data-template-list]');
+    const words = searchable(query).trim().split(' ').filter(Boolean);
+    const matches = ordered.filter((entry) =>
+      filters[filter][1](entry) && words.every((word) => searchText.get(entry.id).includes(word)));
+    const start = page * pageSize;
+    const count = panel.querySelector('[data-template-count]');
+    const end = Math.min(start + pageSize, matches.length);
+    count.textContent = matches.length > pageSize
+      ? `${start + 1}–${end} of ${matches.length} templates`
+      : matches.length === 1 ? '1 template' : matches.length ? `${matches.length} templates` : 'No templates found.';
+    list.innerHTML = matches.slice(start, start + pageSize).map((entry) => `
       <article class="ms-entry">
-        ${memeCard(entry.id, [], true)}
+        <img class="ms-template-thumb" src="${esc(entry.poster || entry.src)}" alt="${esc(entry.alt || entry.title)}"
+          width="400" height="300" loading="lazy" decoding="async">
         <h3>${esc(entry.title)}</h3>
+        <small>${entry.src.endsWith('.gif') ? 'GIF' : entry.poster ? 'Video' : 'Still'} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'}</small>
         <button class="btn" type="button" data-try-template="${esc(entry.id)}"
           aria-label="Try ${esc(entry.title)}">Try template</button>
-      </article>`).join('')}</div></div>`);
+      </article>`).join('');
+    const previous = panel.querySelector('[data-template-page="-1"]');
+    const next = panel.querySelector('[data-template-page="1"]');
+    previous.disabled = page === 0;
+    next.disabled = start + pageSize >= matches.length;
+    previous.parentElement.hidden = previous.disabled && next.disabled;
+  }
+
+  function browse(returnTo) {
+    openPanel('Template gallery', `<div class="ms-template-gallery">
+      <div class="ms-template-filters">
+        <label>Search templates<input type="search" data-template-search autocomplete="off"></label>
+        <label>Filter<select data-template-filter>${Object.entries(filters).map(([id, [name]]) =>
+          `<option value="${id}">${name}</option>`).join('')}</select></label>
+      </div>
+      <p class="ms-template-count" data-template-count role="status"></p>
+      <div class="ms-gallery" data-template-list></div>
+      <nav class="library-pages" aria-label="Template pages">
+        <button class="btn" type="button" data-template-page="-1">Previous</button>
+        <button class="btn" type="button" data-template-page="1">Next</button>
+      </nav>
+    </div>`);
+    const search = panel.querySelector('[data-template-search]');
+    const select = panel.querySelector('[data-template-filter]');
+    search.value = query;
+    select.value = filter;
+    search.oninput = () => {
+      query = search.value;
+      page = 0;
+      drawList();
+    };
+    select.onchange = () => {
+      filter = select.value;
+      page = 0;
+      drawList();
+    };
+    drawList();
+    if (returnTo) panel.querySelector(`[data-try-template="${CSS.escape(returnTo)}"]`)?.focus();
+  }
+
+  function open() {
+    filter = 'all';
+    query = '';
+    page = 0;
+    browse();
   }
 
   function tryTemplate(template) {
     openPanel(template.title, `<div class="ms-template-gallery">
-      <button class="text-btn" type="button" data-template-back>Back to templates</button>
+      <button class="text-btn" type="button" data-template-back="${esc(template.id)}">Back to templates</button>
       <div class="ms-compose ms-template-practice">
         <div class="ms-art">${memeCard(template.id, [], false, true)}${reportTemplate(template.id, 'editor')}</div>
         <form class="ms-writing" data-template-practice="${esc(template.id)}">
@@ -51,12 +123,20 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
   }
 
   panel.addEventListener('click', (event) => {
-    const control = event.target.closest('[data-try-template], [data-template-back]');
+    const control = event.target.closest('[data-try-template], [data-template-back], [data-template-page]');
     if (!control) return;
-    if (control.hasAttribute('data-template-back')) open();
-    else {
+    if (control.hasAttribute('data-template-back')) {
+      browse(control.dataset.templateBack);
+    } else if (control.hasAttribute('data-template-page')) {
+      page += Number(control.dataset.templatePage);
+      drawList();
+      // Keep the next set of results in view, including when the pager reached an end.
+      const count = panel.querySelector('[data-template-count]');
+      count.tabIndex = -1;
+      count.focus();
+    } else {
       const template = templateById.get(control.dataset.tryTemplate);
-      if (template?.boxes) tryTemplate(template);
+      if (template) tryTemplate(template);
     }
   });
 

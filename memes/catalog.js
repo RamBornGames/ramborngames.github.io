@@ -1,8 +1,8 @@
-import { templateLayouts } from './template-layouts.js?v=4';
+import { templateLayouts } from './template-layouts.js?v=5';
 import { reactions } from './reactions.js';
 import { stills as archiveStills } from './stills.js';
 
-export const catalogVersion = 4;
+export const catalogVersion = 5;
 
 const photos = [
   ['unbothered', 'Absolutely unbothered', 4588035, 'Anna Shvets'],
@@ -68,7 +68,10 @@ export const templates = [...originals, ...Object.entries(templateLayouts).map((
     src: asset + (original.poster ? '.mp4' : '.webp'),
     ...(original.poster && { poster: asset + '.webp' }),
   } : {};
-  return { ...original, ...media, id, title: layout.title, alt: layout.alt || original.alt || original.title,
-    since: layout.since ?? 3, boxes: layout.boxes };
+  const credit = layout.studioArt
+    ? { author: 'Ramsey Fireborn Games', source: 'https://ramseyfireborngames.com/', studioArt: true }
+    : {};
+  return { ...original, ...media, ...credit, id, title: layout.title, alt: layout.alt || original.alt || original.title,
+    since: layout.since ?? 3, boxes: layout.boxes, rank: layout.rank, format: layout.format };
 })];
 export const templateById = new Map(templates.map((template) => [template.id, template]));

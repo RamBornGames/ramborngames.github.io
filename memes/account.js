@@ -1,4 +1,4 @@
-import { templates } from './catalog.js';
+import { templates } from './catalog.js?v=5';
 import { apiFetch, isPages, studioOrigin } from './transport.js';
 
 const base = '/memes/api/profile';
@@ -223,7 +223,8 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {}, o
       const groups = new Map();
       for (const template of templates) {
         const pexels = template.source.startsWith('https://www.pexels.com/');
-        const group = pexels ? 'Template photography' : template.poster ? 'Film excerpts' : 'Public-domain art and photography';
+        const group = template.studioArt ? 'Original studio artwork'
+          : pexels ? 'Template photography' : template.poster ? 'Film excerpts' : 'Public-domain art and photography';
         if (!groups.has(group)) groups.set(group, new Map());
         groups.get(group).set(template.source, template.poster ? template.author : template.title + ' — ' + template.author);
       }

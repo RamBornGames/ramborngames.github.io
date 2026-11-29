@@ -1,6 +1,6 @@
-import { templateById } from './catalog.js?v=4';
-import { artWidth, artHeight, captionBoxes, captionLimit } from './template-layouts.js?v=4';
-import { drawCaptionBoxes } from './caption-art.js?v=4';
+import { templateById } from './catalog.js?v=5';
+import { artWidth, artHeight, captionBoxes, captionLimit } from './template-layouts.js?v=5';
+import { drawCaptionBoxes } from './caption-art.js?v=5';
 import { esc } from './ui.js';
 
 export function memeCard(templateId, lines = [], gallery = false, preview = false) {
@@ -84,6 +84,6 @@ export function reportTemplate(templateId, area) {
 export async function downloadMeme(templateId, lines) {
   const template = templateById.get(templateId);
   if (!template) throw new Error('The template is unavailable.');
-  const { openExport } = await import('./export.js?v=4');
+  const { openExport } = await import('./export.js?v=5');
   openExport(template, lines);
 }
