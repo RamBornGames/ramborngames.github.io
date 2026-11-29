@@ -58,7 +58,8 @@ const filmGifs = [
 
 const originals = [
   ...stills,
-  ...[...archiveStills, ...filmGifs, ...reactions].map((template) => ({ ...template, since: 2 })),
+  ...[...filmGifs, ...reactions].map((template) => ({ ...template, since: 2 })),
+  ...archiveStills.map((template) => ({ ...template, since: 2, retired: true })),
 ];
 
 export const templates = [...originals, ...Object.entries(templateLayouts).map(([id, layout]) => {
@@ -72,6 +73,9 @@ export const templates = [...originals, ...Object.entries(templateLayouts).map((
     ? { author: 'Ramsey Fireborn Games', source: 'https://ramseyfireborngames.com/', studioArt: true }
     : {};
   return { ...original, ...media, ...credit, id, title: layout.title, alt: layout.alt || original.alt || original.title,
-    since: layout.since ?? 3, boxes: layout.boxes, rank: layout.rank, format: layout.format };
+    since: layout.since ?? 3, boxes: layout.boxes, retired: true };
 })];
 export const templateById = new Map(templates.map((template) => [template.id, template]));
+
+// Retired IDs stay available to saved memes and already-dealt rounds.
+export const activeTemplates = templates.filter((template) => !template.retired);

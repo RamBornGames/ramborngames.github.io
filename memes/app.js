@@ -3,7 +3,7 @@ import { avatar, avatarIds, esc, icon } from './ui.js';
 import { createGameView, modes, modePicker, roomChoice } from './game.js?v=5';
 import { catalogVersion } from './catalog.js?v=5';
 import { keepRecap, recapCursor, setupLibrary } from './library.js?v=5';
-import { setupTemplateGallery } from './template-gallery.js?v=5';
+import { setupTemplateGallery } from './template-gallery.js?v=6';
 import { setupAccount } from './account.js?v=5';
 import { setupFeedback } from './feedback.js';
 

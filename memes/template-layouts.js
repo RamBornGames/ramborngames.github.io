@@ -78,7 +78,7 @@ const firstLayouts = {
 
 const familiarFormats = {
   'four-step-briefing': {
-    base: 'dog-kitchen', title: 'Four-step briefing', file: true, rank: 17, format: "Gru’s Plan · four-panel plan",
+    base: 'dog-kitchen', title: 'Four-step briefing', file: true,
     alt: 'Four archival dog photographs next to tilted pastel cards, arranged in two rows.',
     boxes: [
       slot('First note', 303, 149, 142, 196, 36, 'ink', -4),
@@ -127,14 +127,14 @@ const familiarFormats = {
     slot('Left reply', 192, 484, 278, 110, 36, 'classic', -6),
     slot('Right reply', 620, 492, 268, 110, 36, 'neon', 4),
   ] },
-  'the-mocker-formal': { base: 'the-mocker', title: 'A most formal reply', format: 'Joseph Ducreux · Archaic Rap', boxes: [
+  'the-mocker-formal': { base: 'the-mocker', title: 'A most formal reply', boxes: [
     slot('The formal reply', 205, 108, 333, 128, 49, 'paper', -4),
   ] },
 };
 
 const popularFormats = {
   'pass-or-pick': {
-    base: 'desperate-man', title: 'Pass or pick', file: true, rank: 1, format: 'Drake Hotline Bling · reject or prefer',
+    base: 'desperate-man', title: 'Pass or pick', file: true,
     alt: 'Two caption cards beside portraits showing alarm above and a cheerful toast below.',
     boxes: [
       slot('Pass', 229, 152, 363, 188, 53, 'ink'),
@@ -142,7 +142,7 @@ const popularFormats = {
     ],
   },
   'two-switches': {
-    base: 'desperate-man', title: 'Two switches', file: true, rank: 2, format: 'Two Buttons · impossible choice',
+    base: 'desperate-man', title: 'Two switches', file: true,
     alt: 'A worried painted figure next to an orange switch and a pink switch.',
     boxes: [
       slot('Orange switch', 562, 192, 333, 115, 45, 'ink'),
@@ -150,7 +150,7 @@ const popularFormats = {
     ],
   },
   'sleight-hand-distraction': {
-    base: 'sleight-hand', title: 'Eyes on the trick', rank: 3, format: 'Distracted Boyfriend · three-way attention',
+    base: 'sleight-hand', title: 'Eyes on the trick',
     boxes: [
       slot('Onlookers', 236, 82, 323, 94, 39, 'neon', -5),
       slot('The distraction', 601, 93, 302, 92, 40, 'classic', 6),
@@ -158,7 +158,7 @@ const popularFormats = {
     ],
   },
   'the-shortcut': {
-    base: 'earthrise', title: 'The shortcut', file: true, studioArt: true, rank: 4, format: 'Left Exit 12 Off Ramp · change of course',
+    base: 'earthrise', title: 'The shortcut', file: true, studioArt: true,
     alt: 'An illustrated map shows a dot at a fork, with two routes leading to blank destinations.',
     boxes: [
       slot('First destination', 202, 80, 326, 96, 47, 'ink'),
@@ -166,16 +166,16 @@ const popularFormats = {
     ],
   },
   'make-your-case': {
-    base: 'waiting-room', title: 'Make your case', file: true, rank: 5, format: 'Change My Mind · opinion sign',
+    base: 'waiting-room', title: 'Make your case', file: true,
     alt: 'A seated figure in a painting is visible above a blank angled placard.',
     boxes: [slot('Opinion', 399, 458, 573, 155, 56, 'headline', -2)],
   },
   'skeleton-still-waiting': {
-    base: 'skeleton-break', title: 'Still waiting', rank: 9, format: 'Waiting Skeleton · waiting forever',
+    base: 'skeleton-break', title: 'Still waiting',
     boxes: [slot('The delay', 585, 492, 358, 136, 49, 'classic', 6)],
   },
   'four-levels-of-realization': {
-    base: 'pearl-earring', title: 'Four levels of realization', file: true, rank: 11, format: 'Expanding Brain · escalating realization',
+    base: 'pearl-earring', title: 'Four levels of realization', file: true,
     alt: 'Four portraits progress from bemused to startled beside four empty cards.',
     boxes: [
       slot('First realization', 493, 74, 553, 103, 46, 'ink'),

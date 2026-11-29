@@ -1,23 +1,18 @@
-import { templates, templateById } from './catalog.js?v=5';
+import { activeTemplates, templateById } from './catalog.js?v=6';
 import { captionLimit } from './template-layouts.js?v=5';
 import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate } from './meme-card.js?v=5';
 import { esc } from './ui.js';
 
-const sortRank = (template) => template.rank ?? Infinity;
-const ordered = [...templates].sort((a, b) =>
-  sortRank(a) === sortRank(b) ? 0 : sortRank(a) - sortRank(b));
 const filters = {
   all: ['All templates', () => true],
-  popular: ['Popular formats', (entry) => Boolean(entry.format)],
-  layouts: ['Positioned captions', (entry) => Boolean(entry.boxes)],
   stills: ['Still images', (entry) => !entry.poster],
   gifs: ['GIFs', (entry) => entry.src.endsWith('.gif')],
   video: ['Video loops', (entry) => entry.src.endsWith('.mp4')],
 };
 const pageSize = 18;
 const searchable = (value) => value.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ');
-const searchText = new Map(ordered.map((entry) => [entry.id,
-  searchable([entry.id, entry.title, entry.alt, entry.author, entry.format].filter(Boolean).join(' '))]));
+const searchText = new Map(activeTemplates.map((entry) => [entry.id,
+  searchable([entry.id, entry.title, entry.alt, entry.author].filter(Boolean).join(' '))]));
 
 export function setupTemplateGallery({ panel, openPanel, notify }) {
   let filter, query, page;
@@ -25,7 +20,7 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
   function drawList() {
     const list = panel.querySelector('[data-template-list]');
     const words = searchable(query).trim().split(' ').filter(Boolean);
-    const matches = ordered.filter((entry) =>
+    const matches = activeTemplates.filter((entry) =>
       filters[filter][1](entry) && words.every((word) => searchText.get(entry.id).includes(word)));
     const start = page * pageSize;
     const count = panel.querySelector('[data-template-count]');
@@ -136,7 +131,7 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
       count.focus();
     } else {
       const template = templateById.get(control.dataset.tryTemplate);
-      if (template) tryTemplate(template);
+      if (template && !template.retired) tryTemplate(template);
     }
   });
 
