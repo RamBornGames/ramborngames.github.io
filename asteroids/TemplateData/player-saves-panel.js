@@ -354,6 +354,7 @@
           <button type="button" id="player-close" aria-label="Close player saves" autofocus>×</button></header>
           <section aria-label="Personal bests"><h2>Personal bests</h2><dl>${Object.entries(modes).map(([key, label]) =>
             `<div><dt>${label}</dt><dd data-score="${key}">0</dd></div>`).join("")}</dl><p id="player-checkpoint"></p></section>
+          <p><a href="https://ramseyfireborngames.com/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
           <section id="player-auth">
           <div id="player-provider-choices">
             <h2 id="player-auth-title" tabindex="-1">Sign in or create an account</h2>
