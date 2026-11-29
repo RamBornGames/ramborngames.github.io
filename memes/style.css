@@ -756,21 +756,86 @@ dialog::backdrop {
   padding: 8px 11px;
   background: white;
 }
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 19px 0 14px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #625b67;
+.room-code-join {
+  border-bottom: 1px solid #d9d4cb;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
 }
-.divider:before,
-.divider:after {
-  content: '';
-  height: 1px;
-  background: #d9d4cb;
-  flex: 1;
+.room-code-join summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 8px 0;
+}
+.room-options {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.room-options legend {
+  padding: 0 0 6px;
+  font-weight: 700;
+}
+.room-options > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.room-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px;
+  min-height: 44px;
+  background: white;
+  border: 1px solid #b9b3ae;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.room-choice:has(:checked) {
+  background: #f0eafa;
+  border-color: #694ba5;
+}
+.room-choice input {
+  flex: none;
+  margin: 4px 0 0;
+  accent-color: #6146a1;
+}
+.room-choice b, .room-choice small {
+  display: block;
+}
+.room-choice small {
+  line-height: 1.3;
+  color: #514b55;
+}
+.library-launch {
+  margin-top: 12px;
+}
+dialog:has(.meme-library) {
+  width: min(850px, calc(100% - 32px));
+}
+.meme-library {
+  display: grid;
+  gap: 15px;
+  --room-ink: var(--ink);
+  --room-paper: var(--paper);
+}
+.library-tabs, .library-pages, .library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.library-tabs [aria-pressed="true"] {
+  background: var(--purple);
+}
+.library-actions .btn {
+  font-size: .85rem;
+  min-height: 40px;
+  padding: 5px 9px;
+}
+.library-pages {
+  justify-content: space-between;
 }
 .full {
   width: 100%;

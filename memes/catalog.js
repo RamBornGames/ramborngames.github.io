@@ -1,3 +1,8 @@
+import { reactions } from './reactions.js';
+import { stills as archiveStills } from './stills.js';
+
+export const catalogVersion = 2;
+
 const photos = [
   ['unbothered', 'Absolutely unbothered', 4588035, 'Anna Shvets'],
   ['big-feelings', 'Big feelings', 34970033, 'Büşra Cünt'],
@@ -12,10 +17,45 @@ const photos = [
   ['vip', 'Very important pup', 4588436, 'Anna Shvets'],
   ['peace', 'Inner peace', 21175709, 'Berna'],
 ];
-export const templates = photos.map(([id, title, photo, author]) => ({
+const stills = photos.map(([id, title, photo, author]) => ({
   id,
   title,
   author,
+  since: 1,
   src: `./assets/${id}.webp`,
   source: `https://www.pexels.com/photo/${photo}/`,
 }));
+
+const filmGifs = [
+  {
+    id: 'close-call',
+    title: 'That was close',
+    alt: 'A house front falls around Buster Keaton, leaving him standing in its window opening.',
+    author: 'Steamboat Bill, Jr. (1928) · Charles Reisner, Joseph Schenck and Buster Keaton',
+    source: 'https://commons.wikimedia.org/wiki/File:GIF_of_Buster_Keaton_in_%22Steamboat_Bill_Jr%22_1928.gif',
+  },
+  {
+    id: 'holding-it-in',
+    title: 'Trying to hold it in',
+    alt: 'Fred Ott tips his mustache up, squeezes his eyes shut and sneezes.',
+    author: 'Fred Ott’s Sneeze (1894) · W. K. L. Dickson, remaster by Alexis Jazz (CC0)',
+    source: 'https://commons.wikimedia.org/wiki/File:Fred_Ott_Sneeze_1894_remastered.gif',
+  },
+  {
+    id: 'gotta-go',
+    title: 'Gotta go',
+    alt: 'Sallie Gardner stretches into a gallop as her rider leans forward.',
+    author: 'The Horse in Motion (1878) · Eadweard Muybridge, animation by Nevit Dilmen',
+    source: 'https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion-anim.gif',
+  },
+].map((clip) => ({
+  ...clip,
+  src: `./assets/${clip.id}.gif`,
+  poster: `./assets/${clip.id}.webp`,
+  exportVideo: `./assets/${clip.id}.mp4`,
+}));
+
+export const templates = [
+  ...stills,
+  ...[...archiveStills, ...filmGifs, ...reactions].map((template) => ({ ...template, since: 2 })),
+];

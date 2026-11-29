@@ -45,11 +45,19 @@ const notes = {
   faq: [
     [
       'How do I start?',
-      'Enter a nickname, then choose quick play or create a private room. Your friends can join with its invite link or room code. You need two people to start.',
+      'Choose Host or join to pick a mode. Rooms start private so friends can join by link or code. Choose Public to list yours in Browse lobbies and Quick play. Two people can start a game.',
     ],
     [
       'What happens in a round?',
       'Write a top caption, bottom caption, or both before the timer expires. Everyone rates the anonymous entries. Choose one Buddy during voting to share in that entry’s success or loss.',
+    ],
+    [
+      'Which mode should we pick?',
+      'Normal deals a different template to each player. Same Meme gives everyone one shared template. Topics adds a new caption prompt each round. Relaxed gives you unlimited writing time and a gallery without scores.',
+    ],
+    [
+      'Can I keep a meme after the game?',
+      'Open Meme library from the lobby or your profile. Recent game includes the revealed rounds. Sign in and choose Save to library to keep a favorite across devices. Export meme prepares a captioned PNG and offers a video for animated templates on supported browsers. On iPhone, choose Share or save to Photos, then Save Image or Save Video.',
     ],
     [
       'How do points work?',
@@ -71,11 +79,11 @@ const notes = {
     ],
     [
       'On your device',
-      'Your browser stores game preferences and rejoin information. Signing in on GitHub Pages stores a session key in this tab and sends it directly to the game API. On the game server’s own site, an HTTP-only cookie keeps you signed in. Sessions expire after 30 days. Keep your recovery key to sign in again.',
+      'Your browser stores game preferences, rejoin information and the last guest gallery on this device. Signing in on GitHub Pages stores a session key in this tab and sends it directly to the game API. On the game server’s own site, an HTTP-only cookie keeps you signed in. Sessions expire after 30 days. Keep your recovery key to sign in again.',
     ],
     [
       'With a player profile',
-      'The server stores your chosen name, coin balance, badges, claim date, completed game records and win count. It stores digests of sign-in keys. Keep your recovery key private. Anyone who has it can use the profile.',
+      'The server stores your chosen name, coin balance, badges, claim date, completed game records, recent revealed memes, saved favorites and win count. It stores digests of sign-in keys. Keep your recovery key private. Anyone who has it can use the profile.',
     ],
     [
       'Optional partner sign-in',
@@ -106,6 +114,10 @@ const notes = {
   ],
   news: [
     [
+      'Your game, saved',
+      'Open Meme library to revisit recent rounds and keep favorites. New rooms mix PNGs, photos, GIFs and silent film loops. Pick your mode and room visibility before creating a game.',
+    ],
+    [
       'Meme Social opens its doors',
       'Create a room, deal a photo to everyone, and vote on the captions. Four modes let your group play for points, share a single photo, riff on a topic, or keep it relaxed.',
     ],
@@ -116,7 +128,7 @@ const notes = {
   ],
 };
 
-export function setupAccount({ dialog, notify = () => {}, onChange = () => {} }) {
+export function setupAccount({ dialog, notify = () => {}, onChange = () => {}, openLibrary }) {
   let profile = null,
     providers = [],
     catalog = [],
@@ -207,15 +219,33 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {} })
           'Meme Social is an independent Ramsey Fireborn Games party game inspired by Make it Meme.',
         ),
         link('Ramsey Fireborn Games', 'https://ramseyfireborngames.com/'),
-        el('h3', 'Template photography'),
       );
-      const list = el('ul', undefined, 'acct-credits');
-      for (const photo of templates) {
-        const row = el('li');
-        row.append(link(photo.title + ' — ' + photo.author, photo.source));
-        list.append(row);
+      const groups = new Map();
+      for (const template of templates) {
+        const pexels = template.source.startsWith('https://www.pexels.com/');
+        const group = pexels ? 'Template photography' : template.poster ? 'Film excerpts' : 'Public-domain art and photography';
+        if (!groups.has(group)) groups.set(group, new Map());
+        groups.get(group).set(template.source, template.poster ? template.author : template.title + ' — ' + template.author);
       }
-      body.append(list, link('Pexels photo license', 'https://www.pexels.com/license/'));
+      for (const [title, sources] of groups) {
+        const section = el('details');
+        const list = el('ul', undefined, 'acct-credits');
+        section.append(el('summary', title), list);
+        for (const [source, credit] of sources) {
+          const row = el('li');
+          row.append(link(credit, source));
+          list.append(row);
+        }
+        if (title === 'Template photography')
+          section.append(link('Pexels photo license', 'https://www.pexels.com/license/'));
+        if (title === 'Film excerpts') {
+          section.append(
+            el('p', 'The clips were trimmed, resized and muted for play. The historical films are in the U.S. public domain.'),
+            link('Blender films · Creative Commons Attribution 3.0', 'https://creativecommons.org/licenses/by/3.0/'),
+          );
+        }
+        body.append(section);
+      }
     } else if (!loaded) {
       if (!error) body.append(el('p', 'Loading your profile…'));
     } else if (current === 'shop') {
@@ -334,6 +364,7 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {} })
             'acct-balance',
           ),
           button('Open shop', () => show('shop')),
+          button('Meme library', () => { dialog.close(); openLibrary(); }, true),
           button('Daily gift', () => show('gift'), true),
         );
         const rename = el('details');
@@ -379,10 +410,10 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {} })
       const form = el('form', undefined, 'acct-form');
       const key = el('input');
       key.type = 'password';
-      key.autocomplete = 'off';
+      key.autocomplete = 'current-password';
+      key.autocapitalize = 'none';
       key.spellcheck = false;
       key.required = true;
-      key.maxLength = 81;
       const restore = el('button', 'Sign in with key', 'acct-button');
       restore.type = 'submit';
       form.append(field('Recovery key', key), restore);

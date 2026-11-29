@@ -1,48 +1,51 @@
 import { avatar, esc, icon } from './ui.js';
 import { memeCard, downloadMeme } from './meme-card.js';
 
-const modes = { classic: 'Normal', same: 'Same Meme', topics: 'Topics', relaxed: 'Relaxed' };
-const modeRules = {
-  classic: 'Each player gets a random template.',
-  same: 'Everyone captions the same photo.',
-  topics: 'Write to a new theme each round.',
-  relaxed: 'Take your time. Share memes without keeping score.',
+export const modes = {
+  classic: { name: 'Normal', detail: 'Caption random templates and vote for points.' },
+  same: { name: 'Same Meme', detail: 'Everyone captions the same template.' },
+  topics: { name: 'Topics', detail: 'Caption your template to a shared theme each round.' },
+  relaxed: { name: 'Relaxed', detail: 'Take as long as you like. Share captions without scores.' },
 };
+
+export function roomChoice(name, value, label, detail, checked) {
+  return `<label class="room-choice"><input type="radio" name="${esc(name)}" value="${esc(value)}" ${checked ? 'checked' : ''}><span><b>${esc(label)}</b><small>${esc(detail)}</small></span></label>`;
+}
+
+export function modePicker(selected) {
+  return `<fieldset class="room-options"><legend>Game mode</legend><div>${Object.entries(modes)
+    .map(([value, mode]) => roomChoice('mode', value, mode.name, mode.detail, value === selected))
+    .join('')}</div></fieldset>`;
+}
 
 function button(type, label, glyph, color = '', attributes = '') {
   return `<button type="button" class="ms-btn ${color}" data-command="${type}" ${attributes}>${glyph ? icon(glyph, 18) : ''}<span>${esc(label)}</span></button>`;
 }
 const fmt = (value) => Number(value).toLocaleString();
-const option = (value, label, active) =>
-  `<option value="${esc(String(value))}" ${value === active ? 'selected' : ''}>${esc(label)}</option>`;
 const toggle = (key, label, checked) =>
   `<label class="ms-toggle"><input type="checkbox" data-option="${key}" ${checked ? 'checked' : ''}><span>${label}</span></label>`;
 
 function settings(s) {
   const host = s.hostId === s.me;
-  const select = (key, title, choices) =>
-    `<label class="ms-field">${title}<select data-option="${key}">${choices.map(([value, label]) => option(value, label, s.settings[key])).join('')}</select></label>`;
   const number = (key, title, min, max) =>
     `<label class="ms-field">${title}<input type="number" data-option="${key}" min="${min}" max="${max}" value="${s.settings[key]}" required></label>`;
   return `<section class="ms-panel ms-settings"><h3>${icon('settings')} Room settings</h3>
     ${
       host && s.phase === 'lobby'
-        ? `<form data-form="settings"><div class="ms-fields">
-      ${select('mode', 'Game mode', Object.entries(modes))}
+        ? `<form data-form="settings">${modePicker(s.mode)}<div class="ms-fields">
       ${number('rounds', 'Rounds', 1, 10)}
       ${number('seconds', 'Caption time (sec)', 30, 300)}
       ${number('max', 'Player limit', 2, 30)}
     </div>
-    <p class="ms-hint ms-mode-note">${modeRules[s.mode]}</p>
     <div class="ms-toggles">
       ${toggle('autoStart', 'Start when everyone is ready', s.settings.autoStart)}
       ${toggle('advanceOnVotes', 'Advance when all votes are in', s.settings.advanceOnVotes)}
-      ${s.mode === 'relaxed' ? '' : toggle('allowBuddy', 'Allow Meme Buddies', s.settings.allowBuddy)}
+      ${toggle('allowBuddy', 'Allow Meme Buddies', s.settings.allowBuddy)}
       ${toggle('family', 'Family-friendly word filter', s.settings.family)}
       ${toggle('leaderDecides', 'Host advances round recaps', s.settings.leaderDecides)}
       ${toggle('allowLateJoin', 'Allow spectators to join mid-game', s.settings.allowLateJoin)}
     </div><button type="submit" class="ms-btn ms-acid ms-apply" disabled>Save room settings</button></form>`
-        : `<dl class="ms-facts"><div><dt>Mode</dt><dd>${modes[s.mode]}</dd></div><div><dt>Rounds</dt><dd>${s.rounds}</dd></div><div><dt>Caption time</dt><dd>${s.mode === 'relaxed' ? 'Unlimited' : s.seconds + ' sec'}</dd></div></dl>`
+        : `<p class="ms-hint">${modes[s.mode].detail}</p><dl class="ms-facts"><div><dt>Mode</dt><dd>${modes[s.mode].name}</dd></div><div><dt>Rounds</dt><dd>${s.rounds}</dd></div><div><dt>Caption time</dt><dd>${s.mode === 'relaxed' ? 'Unlimited' : s.seconds + ' sec'}</dd></div></dl>`
     }
   </section>`;
 }
@@ -72,17 +75,22 @@ function caption(s) {
   if (s.spectating)
     return waiting('You’re spectating', 'Watch the reveals. You’ll get a template next round.');
   if (s.lines)
-    return `<section class="ms-panel ms-stage"><div class="ms-stage-title"><div class="ms-kicker">${icon('check', 16)} Submitted</div><h2>Your meme is in.</h2><p>Waiting for the other captions.</p></div>
+    return `<section class="ms-panel ms-stage"><div class="ms-stage-title"><div class="ms-kicker">${icon('check', 16)} Submitted</div><h2>Your meme is in.</h2><p>Waiting for the other captions.${s.mode === 'same' ? '' : ' ' + swapCount(s, 'unused this round.')}</p></div>
     <div class="ms-art">${memeCard(s.templateId, s.lines)}</div></section>`;
-  return `<section class="ms-panel ms-stage"><div class="ms-stage-title"><div class="ms-kicker">${modes[s.mode]} · Creation</div>
+  return `<section class="ms-panel ms-stage"><div class="ms-stage-title"><div class="ms-kicker">${modes[s.mode].name} · Creation</div>
     <h2>Write your caption.</h2>${s.prompt ? `<p class="ms-prompt">Topic <strong>${esc(s.prompt)}</strong></p>` : ''}</div>
     <div class="ms-compose"><div class="ms-art" data-preview>${memeCard(s.templateId)}</div>
     <form class="ms-writing" data-form="caption"><label class="ms-field">Top caption<textarea name="top" rows="2" maxlength="120" placeholder="Set it up…" aria-describedby="ms-caption-rule"></textarea></label>
       <label class="ms-field">Bottom caption<textarea name="bottom" rows="2" maxlength="120" placeholder="Land the joke…" aria-describedby="ms-caption-rule"></textarea></label>
       <p class="ms-hint" id="ms-caption-rule">Use either line or both. Up to 120 characters each.</p>
       <button type="submit" class="ms-btn ms-acid" disabled>${icon('check', 18)} Submit meme</button>
-      ${s.mode === 'same' ? '' : button('reroll', s.canReroll ? 'Change template' : 'No swaps left', 'refresh', 'ms-quiet', s.canReroll ? '' : 'disabled')}
+      ${s.mode === 'same' ? '' : button('reroll', ['Change template', swapCount(s, 'left')].filter(Boolean).join(' · '), 'refresh', 'ms-quiet', s.canReroll ? '' : 'disabled')}
     </form></div></section>`;
+}
+
+function swapCount(s, suffix) {
+  if (!Number.isInteger(s.swapsRemaining)) return '';
+  return `${s.swapsRemaining} swap${s.swapsRemaining === 1 ? '' : 's'} ${suffix}`;
 }
 
 function waiting(title, detail) {
@@ -116,7 +124,7 @@ function reveal(s, me) {
     ${interactive && relaxed ? button('vote', 'Seen it', 'check', 'ms-acid', 'data-value="0"') : ''}
     ${message ? `<p class="ms-feedback">${icon(entry.own ? 'user' : 'check', 16)} ${esc(message)}</p>` : ''}
     <div class="ms-vote-tools">${canGiveBuddy ? button('buddy', me.buddyUsed ? 'Buddy given' : 'Give Buddy', 'heart', 'ms-purple', me.buddyUsed ? 'disabled' : '') : ''}
-    ${button('save', 'Download PNG', 'download', 'ms-quiet', `data-entry="${esc(entry.id)}"`)}</div>
+    ${button('save', 'Export meme', 'download', 'ms-quiet', `data-entry="${esc(entry.id)}"`)}</div>
     ${canGiveBuddy && !me.buddyUsed ? '<p class="ms-hint">Give your Buddy before you vote to earn half this meme’s score.</p>' : ''}</section>`;
 }
 
@@ -129,7 +137,7 @@ function results(s) {
   const relaxed = s.mode === 'relaxed';
   const standings = ordered(s.players.filter((p) => !p.spectating));
   const winners = standings.filter((p) => p.score === standings[0]?.score);
-  const nextLabel = finished ? 'Play again' : s.round === s.rounds ? 'Show final scores' : 'Next round';
+  const nextLabel = finished ? 'Play again' : s.round < s.rounds ? 'Next round' : relaxed ? 'Finish game' : 'Show final scores';
   const headline = !finished
     ? 'Round recap.'
     : relaxed
@@ -142,21 +150,22 @@ function results(s) {
   return `<section class="ms-panel ms-outro"><div class="ms-kicker">${icon(finished ? 'trophy' : 'image', 17)} ${finished ? 'Game over' : 'Round ' + s.round}</div>
     <h2>${esc(headline)}</h2>
     ${finished && !relaxed ? `<ol class="ms-standings">${standings.map((p) => `<li><span class="ms-rank">${standings.findIndex((other) => other.score === p.score) + 1}</span>${avatar(p.avatar)}<b>${esc(p.name)}</b><strong>${fmt(p.score)} pts</strong></li>`).join('')}</ol>` : ''}
-    ${s.hostId === s.me ? button(finished ? 'replay' : 'next', nextLabel, finished ? 'refresh' : 'play', 'ms-acid') : !s.deadline ? '<p>Waiting for the host to continue.</p>' : ''}</section>
+    ${s.hostId === s.me ? button(finished ? 'replay' : 'next', nextLabel, finished ? 'refresh' : 'play', 'ms-acid') : !s.deadline ? '<p>Waiting for the host to continue.</p>' : ''}
+    ${button('library', 'View recent game', 'image')}</section>
     <section class="ms-review"><h3>${finished ? 'Final round memes' : 'The reveals'}</h3>
     ${
       s.results.length
         ? `<div class="ms-gallery">${s.results
             .map(
               (entry) => `<article class="ms-entry">
-      ${memeCard(entry.templateId, entry.lines)}<div class="ms-credit"><b>${esc(entry.name)}</b>${relaxed ? '' : `<strong>${fmt(entry.score)} pts</strong>`}</div>
+      ${memeCard(entry.templateId, entry.lines, true)}<div class="ms-credit"><b>${esc(entry.name)}</b>${relaxed ? '' : `<strong>${fmt(entry.score)} pts</strong>`}</div>
       ${
         relaxed
           ? ''
           : `<p class="ms-tally">${entry.up} up · ${entry.skip} meh · ${entry.down} down${s.settings.allowBuddy ? ` · ${entry.buddies} Budd${entry.buddies === 1 ? 'y' : 'ies'}` : ''}</p>
       ${entry.buddyPoints ? `<p class="ms-tally">Buddy bonus ${entry.buddyPoints > 0 ? '+' : ''}${fmt(entry.buddyPoints)} pts</p>` : ''}`
       }
-      ${button('save', 'Download PNG', 'download', 'ms-quiet', `data-entry="${esc(entry.id)}"`)}</article>`,
+      ${button('save', 'Export meme', 'download', 'ms-quiet', `data-entry="${esc(entry.id)}"`)}</article>`,
             )
             .join('')}</div>`
         : '<p>No captions were submitted this round.</p>'
@@ -209,7 +218,7 @@ function stage(s, me) {
   }
 }
 
-export function createGameView({ root, action, toast, copyInvite, onExit }) {
+export function createGameView({ root, action, toast, copyInvite, onExit, openLibrary }) {
   root.innerHTML = `<div class="ms-room">
     <header class="ms-room-head"><div><div class="ms-room-label"></div><h1></h1></div>
       <button type="button" data-command="leave" class="ms-btn ms-quiet">${icon('leave', 18)} Leave room</button></header>
@@ -299,7 +308,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
         lobby: 'Waiting in the lobby.',
         countdown: 'The game is starting.',
         create: 'Time to write your caption.',
-        vote: `Meme ${s.index + 1} of ${s.totalEntries}. Time to vote.`,
+        vote: `Meme ${s.index + 1} of ${s.totalEntries}.${s.mode === 'relaxed' ? '' : ' Time to vote.'}`,
         results: 'Round results are ready.',
         finished: 'Final results are ready.',
       };
@@ -313,7 +322,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
     serverOffset = s.serverTime - Date.now();
     const inLobby = ['lobby', 'countdown'].includes(s.phase);
     view.querySelector('h1').textContent = s.name;
-    const label = inLobby ? 'Lobby' : `Round ${s.round} of ${s.rounds} · ${modes[s.mode]}`;
+    const label = inLobby ? 'Lobby' : `Round ${s.round} of ${s.rounds} · ${modes[s.mode].name}`;
     update(
       view.querySelector('.ms-room-label'),
       `${icon(s.public ? 'globe' : 'lock', 15)} ${s.public ? 'Public' : 'Private'} room <span> / </span> ${esc(label)}`,
@@ -332,12 +341,20 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
     setDraft(
       s.phase === 'create' && s.templateId && !s.lines ? `ms-draft-${s.code}-${s.me}-${s.round}` : '',
     );
-    update(settingsSlot, inLobby ? settings(s) : '');
+    if (update(settingsSlot, inLobby ? settings(s) : '')) {
+      const form = settingsSlot.querySelector('form');
+      if (form) reflectMode(form);
+    }
     const seats = settingsSlot.querySelector('[data-option="max"]');
     if (seats) seats.min = Math.max(2, s.players.length);
+    const rerollFocused = document.activeElement?.dataset.command === 'reroll';
     if (update(main, stage(s, me))) {
       const form = main.querySelector('[data-form="caption"]');
-      if (form) paintDraft(form, true);
+      if (form) {
+        paintDraft(form, true);
+        if (rerollFocused)
+          (form.querySelector('[data-command="reroll"]:enabled') ?? form.elements.top).focus();
+      }
     }
     update(view.querySelector('.ms-people'), roster(s));
     view.querySelector('[data-form="chat"]').hidden = !s.canChat;
@@ -388,8 +405,8 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
 
   async function saveSettings(form) {
     if (!form.reportValidity()) return false;
-    const changes = { type: 'settings' };
-    for (const input of form.querySelectorAll('[data-option]')) {
+    const changes = { type: 'settings', mode: form.elements.mode.value };
+    for (const input of form.querySelectorAll('[data-option]:enabled')) {
       changes[input.dataset.option] =
         input.type === 'checkbox'
           ? input.checked
@@ -422,6 +439,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
       dialog.close();
       return onExit();
     }
+    if (type === 'library') return openLibrary();
     if (type === 'manage') {
       const player = state.players.find((p) => p.id === target.dataset.player);
       if (!player) return;
@@ -482,7 +500,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
           form.querySelector('[type="submit"]'),
         )
       )
-        toast('Meme submitted.');
+        toast(state.mode === 'same' ? 'Meme submitted.' : ['Meme submitted.', swapCount(state, 'unused this round.')].filter(Boolean).join(' '));
     } else if (form.dataset.form === 'chat') {
       const field = form.elements.message;
       const text = field.value.trim();
@@ -497,13 +515,18 @@ export function createGameView({ root, action, toast, copyInvite, onExit }) {
 
   view.addEventListener('click', onClick);
   view.addEventListener('submit', onSubmit);
-  function markSettings(event) {
-    if (!event.target.dataset.option) return;
-    const form = event.target.form;
-    form.querySelector('[type="submit"]').disabled = false;
-    if (event.target.dataset.option === 'mode') {
-      form.querySelector('.ms-mode-note').textContent = modeRules[event.target.value];
+  function reflectMode(form) {
+    const relaxed = form.elements.mode.value === 'relaxed';
+    for (const input of form.querySelectorAll('[data-option="seconds"], [data-option="allowBuddy"]')) {
+      input.disabled = relaxed;
+      input.closest('label').hidden = relaxed;
     }
+  }
+  function markSettings(event) {
+    const form = event.target.form;
+    if (form?.dataset.form !== 'settings') return;
+    if (event.target.name === 'mode') reflectMode(form);
+    form.querySelector('[type="submit"]').disabled = false;
   }
   view.addEventListener('input', markSettings);
   view.addEventListener('change', markSettings);

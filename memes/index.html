@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://ramseyfireborngames.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://ramseyfireborngames.com; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -118,13 +118,14 @@
             <article class="launch-card private">
               <div class="tile-art private-art"><i data-icon="users"></i></div>
               <div class="tile-copy">
-                <h3>Private game</h3>
-                <p>Bring your own crowd.</p>
+                <h3>Game room</h3>
+                <p>Create a room or join friends by code.</p>
               </div>
               <button data-action="private" class="btn"><i data-icon="key"></i> Host or join</button>
             </article>
           </div>
         </section>
+        <button class="text-btn library-launch" data-action="library"><i data-icon="image"></i> Meme library</button>
         <aside class="gift-strip" id="gift-strip">
           <div class="gift-picture"><i data-icon="gift"></i></div>
           <div><strong>Daily gift</strong><span>Claim free coins for your next shop unlock.</span></div>

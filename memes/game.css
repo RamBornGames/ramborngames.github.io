@@ -473,7 +473,8 @@
   color: #191822;
   overflow: hidden;
 }
-.ms-meme img {
+.ms-meme img,
+.ms-meme video {
   display: block;
   width: 100%;
   aspect-ratio: 4/3;

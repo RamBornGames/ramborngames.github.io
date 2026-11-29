@@ -1,12 +1,13 @@
 import { apiFetch } from './transport.js';
 import { avatar, avatarIds, esc, icon } from './ui.js';
-import { createGameView } from './game.js';
+import { createGameView, modes, modePicker, roomChoice } from './game.js';
+import { catalogVersion } from './catalog.js';
+import { keepRecap, recapCursor, setupLibrary } from './library.js';
 import { setupAccount } from './account.js';
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $('#panel');
 const nameInput = $('#nickname');
-const modeNames = { classic: 'Normal', same: 'Same Meme', topics: 'Topics', relaxed: 'Relaxed' };
 const roomCode = /^[A-HJ-NP-Z2-9]{6}$/;
 const api = '/memes/api';
 const prefsKey = 'meme-social:guest:v1';
@@ -52,6 +53,7 @@ let mutating = false;
 let opener;
 let profileSyncNeeded = false;
 let entryAttempt = null;
+let library;
 
 for (const node of document.querySelectorAll('i[data-icon]')) node.outerHTML = icon(node.dataset.icon);
 function toast(message) {
@@ -92,17 +94,20 @@ identity();
 const account = setupAccount({
   dialog: $('#account-dialog'),
   notify: toast,
+  openLibrary: () => library.open(),
   onChange(value) {
     const signature = (value) => JSON.stringify([value?.name, value?.cosmetic, Boolean(value)]);
     const changed = signature(profile) !== signature(value);
     profile = value;
     identity();
+    library?.render();
     if (seat && changed) {
       profileSyncNeeded = true;
       schedule(0);
     }
   },
 });
+library = setupLibrary({ panel, openPanel, account, request, notify: toast });
 if (read('sessionStorage', giftKey)) $('#gift-strip').hidden = true;
 
 function openPanel(title, content) {
@@ -125,18 +130,25 @@ panel.addEventListener('click', (event) => {
   )
     panel.close();
 });
-function privatePanel(code = '') {
+function roomPanel(code = '') {
+  const joinForm = `<form class="panel-form" id="join-form"><label for="join-code">Room code</label><input id="join-code" name="code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" minlength="6" value="${esc(code)}"><button class="btn lime" type="submit">${icon('key')} Join room</button></form>`;
+  if (code) return openPanel('Join a room', joinForm);
   openPanel(
-    'Private game',
-    `<p class="panel-note">Invite friends to your own room or use their six-character code.</p>
-    <button class="btn purple full" data-action="create">${icon('plus')} Create a room</button>
-    <div class="divider">Have a code?</div><form class="panel-form" id="join-form"><label for="join-code">Room code</label><input id="join-code" name="code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" minlength="6" value="${esc(code)}"><button class="btn lime" type="submit">${icon('key')} Join room</button></form>`,
+    'Host or join',
+    `<details class="room-code-join"><summary>Join with a room code</summary>${joinForm}</details>
+    <form id="create-form"><fieldset class="room-options"><legend>Room visibility</legend><div>
+    ${roomChoice('visibility', 'private', 'Private', 'Join by invite link or room code.', true)}
+    ${roomChoice('visibility', 'public', 'Public', 'Open to Quick play and Browse lobbies.', false)}
+    </div></fieldset>${modePicker('classic')}
+    <button class="btn purple full" type="submit">${icon('plus')} Create a room</button></form>`,
   );
 }
 async function request(path, options = {}) {
   const headers = {};
   if (options.token) headers.Authorization = 'Bearer ' + options.token;
   if (options.body) headers['Content-Type'] = 'application/json';
+  if (path.startsWith('/rooms/') || path === '/quick' || (path === '/rooms' && options.body))
+    path += '?recap=' + encodeURIComponent(recapCursor());
   let response;
   try {
     response = await apiFetch(api + path, {
@@ -154,6 +166,7 @@ async function request(path, options = {}) {
     throw Object.assign(new Error(data.error || 'The game service is temporarily unavailable.'), {
       status: response.status,
     });
+  keepRecap(data.recap);
   return data;
 }
 function publicList() {
@@ -169,7 +182,7 @@ function publicList() {
         ? rooms
             .map(
               (room) =>
-                `<div class="public-room"><div><strong>${esc(room.name)}</strong><small>${esc(modeNames[room.mode] || room.mode)} · ${esc(room.count)} / ${esc(room.max)} players</small></div><button class="btn" data-room="${esc(room.code)}">Join</button></div>`,
+                `<div class="public-room"><div><strong>${esc(room.name)}</strong><small>${esc(modes[room.mode]?.name || room.mode)} · ${esc(room.count)} / ${esc(room.max)} players</small></div><button class="btn" data-room="${esc(room.code)}">Join</button></div>`,
             )
             .join('')
         : '<p class="room-list-status">No open lobbies yet. Choose Quick play to start a public table.</p>';
@@ -207,9 +220,9 @@ function draw(next) {
     const messages = {
       countdown: 'The game is starting!',
       create: 'Time to write your caption.',
-      vote: 'Voting is open.',
+      vote: next.mode === 'relaxed' ? 'The meme gallery is open.' : 'Voting is open.',
       results: 'The round results are in.',
-      finished: 'Final standings are ready.',
+      finished: next.mode === 'relaxed' ? 'That’s a wrap!' : 'Final standings are ready.',
     };
     if (messages[next.phase]) toast(messages[next.phase]);
     if (next.phase === 'finished' && profile) account.refresh().catch(() => {});
@@ -311,7 +324,7 @@ function enter(savedSeat, initialState) {
   $('#room-view').hidden = false;
   $('#connection').hidden = true;
   syncLocation(seat.code);
-  game = createGameView({ root: $('#room-view'), action, toast, copyInvite, onExit: leave });
+  game = createGameView({ root: $('#room-view'), action, toast, copyInvite, onExit: leave, openLibrary: library.open });
   draw(initialState);
   schedule();
   document.getElementById('main').focus();
@@ -333,7 +346,7 @@ async function join(path, extra = {}) {
   pendingEntry = true;
   const controls = [
     ...document.querySelectorAll(
-      '[data-action=quick],[data-action=create],[data-room],#join-form button',
+      '[data-action=quick],[data-room],#create-form button,#join-form button',
     ),
   ];
   controls.forEach((node) => (node.disabled = true));
@@ -341,6 +354,7 @@ async function join(path, extra = {}) {
     const details = {
       name: profile?.name || guest.name || randomName(),
       avatar: guest.avatar,
+      catalogVersion,
       ...extra,
     };
     const intent = JSON.stringify([path, details]);
@@ -364,6 +378,16 @@ async function join(path, extra = {}) {
   }
 }
 document.addEventListener('submit', (event) => {
+  if (event.target.id === 'create-form') {
+    event.preventDefault();
+    const { mode, visibility } = event.target.elements;
+    join('/rooms', {
+      public: visibility.value === 'public',
+      mode: mode.value,
+      roomName: (profile?.name || guest.name || 'Party') + '’s room',
+    });
+    return;
+  }
   if (event.target.id !== 'join-form') return;
   event.preventDefault();
   const code = $('#join-code').value.trim().toUpperCase();
@@ -423,14 +447,14 @@ document.addEventListener('click', (event) => {
     case 'browse':
       publicList();
       break;
+    case 'library':
+      library.open();
+      break;
     case 'quick':
       join('/quick');
       break;
     case 'private':
-      privatePanel();
-      break;
-    case 'create':
-      join('/rooms', { public: false, roomName: (profile?.name || guest.name || 'Party') + '’s room' });
+      roomPanel();
       break;
     case 'dismiss-gift':
       $('#gift-strip').hidden = true;
@@ -470,4 +494,4 @@ async function resume(last) {
 const incoming = new URL(location.href).searchParams.get('room')?.toUpperCase();
 const last = read('sessionStorage', seatKey);
 if (last && (!incoming || incoming === last.code)) resume(last);
-else if (incoming) privatePanel(roomCode.test(incoming) ? incoming : '');
+else if (incoming) roomPanel(roomCode.test(incoming) ? incoming : '');
