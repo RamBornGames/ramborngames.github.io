@@ -7,13 +7,15 @@ const palette = {
   classic: { face: 'Arial, sans-serif', weight: '900', color: '#fff', outline: '#181723' },
   paper: { face: 'Georgia, serif', weight: 'bold', color: '#281d1e', outline: '#fff1da' },
   neon: { face: 'Arial, sans-serif', weight: 'bold', color: '#f9ec81', outline: '#241b3f' },
+  ink: { face: 'Arial, sans-serif', weight: 'bold', color: '#22202c', outline: 'transparent' },
+  headline: { face: 'Arial, sans-serif', weight: 'italic bold', color: '#22202c', outline: 'transparent' },
   night: { face: 'monospace', weight: 'bold', color: '#a4f9ff', outline: '#081a2e' },
 };
 
 const slot = (label, x, y, width, height, size, style, rotation = 0) =>
   ({ label, x, y, width, height, size, rotation, ...palette[style] });
 
-export const templateLayouts = {
+const firstLayouts = {
   'earthrise-signals': { base: 'earthrise', title: 'Signals from orbit', boxes: [
     slot('Upper left', 208, 135, 300, 130, 46, 'night'),
     slot('Upper right', 592, 135, 300, 130, 46, 'night'),
@@ -73,6 +75,66 @@ export const templateLayouts = {
     slot('Headline', 402, 529, 670, 88, 48, 'classic', -4),
   ] },
 };
+
+const familiarFormats = {
+  'four-step-briefing': {
+    base: 'dog-kitchen', title: 'Four-step briefing', file: true,
+    alt: 'Four archival dog photographs next to tilted pastel cards, arranged in two rows.',
+    boxes: [
+      slot('First note', 303, 149, 142, 196, 36, 'ink', -4),
+      slot('Second note', 697, 149, 142, 196, 36, 'ink', -4),
+      slot('Third note', 303, 443, 142, 196, 36, 'ink', -4),
+      slot('Fourth note', 697, 443, 142, 196, 36, 'ink', -4),
+    ],
+  },
+  'portrait-roll-call': {
+    base: 'the-mocker', title: 'Portrait roll call', file: true,
+    alt: 'Four figures from public-domain paintings sit above space for their names or dialogue.',
+    boxes: [
+      slot('First portrait', 200, 254, 348, 73, 38, 'headline'),
+      slot('Second portrait', 600, 254, 348, 73, 38, 'headline'),
+      slot('Third portrait', 200, 554, 348, 73, 38, 'headline'),
+      slot('Fourth portrait', 600, 554, 348, 73, 38, 'headline'),
+    ],
+  },
+  'plan-and-aftermath': {
+    base: 'dog-kitchen', title: 'The plan and the aftermath', file: true,
+    alt: 'Two stacked photos show a puppy cooking, then a puppy washing another dog in a tub.',
+    boxes: [
+      slot('The plan', 209, 77, 332, 107, 42, 'classic', -3),
+      slot('The aftermath', 195, 527, 298, 99, 40, 'classic', 3),
+    ],
+  },
+  'the-punchline': { base: 'big-laugh', title: 'The punchline', file: true, boxes: [
+    slot('Headline', 400, 88, 727, 136, 54, 'headline'),
+  ] },
+  'reaction-headline': { base: 'bunny-334', title: 'The reaction', file: true, boxes: [
+    slot('Headline', 400, 86, 720, 137, 52, 'headline'),
+  ] },
+  'group-reaction': { base: 'bunny-118', title: 'The group chat', file: true, boxes: [
+    { ...slot('Headline', 399, 88, 698, 136, 51, 'ink'), align: 'left' },
+  ] },
+  'great-wave-scale': { base: 'great-wave', title: 'A matter of scale', boxes: [
+    slot('The wave', 285, 166, 347, 118, 47, 'classic', -8),
+    slot('The boat', 577, 402, 335, 115, 44, 'paper', 6),
+  ] },
+  'rink-684-pursuit': { base: 'rink-684', title: 'The pursuit', boxes: [
+    slot('By the rail', 207, 107, 313, 121, 45, 'classic', -6),
+    slot('On the move', 607, 491, 311, 124, 44, 'neon', 6),
+  ] },
+  'radio-studio-replies': { base: 'radio-studio', title: 'The three replies', boxes: [
+    slot('Opening remark', 209, 72, 322, 124, 41, 'classic', -3),
+    slot('Left reply', 192, 484, 278, 110, 36, 'classic', -6),
+    slot('Right reply', 620, 492, 268, 110, 36, 'neon', 4),
+  ] },
+  'the-mocker-formal': { base: 'the-mocker', title: 'A most formal reply', boxes: [
+    slot('The formal reply', 205, 108, 333, 128, 49, 'paper', -4),
+  ] },
+};
+
+export const templateLayouts = { ...firstLayouts, ...Object.fromEntries(
+  Object.entries(familiarFormats).map(([id, layout]) => [id, { ...layout, since: 4 }]),
+) };
 
 const legacyBoxes = [{ label: 'Top caption' }, { label: 'Bottom caption' }];
 export const captionBoxes = (templateId) => templateLayouts[templateId]?.boxes ?? legacyBoxes;

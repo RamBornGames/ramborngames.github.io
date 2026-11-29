@@ -739,3 +739,27 @@
   text-underline-offset: .2em;
   cursor: pointer;
 }
+
+.ms-template-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 12px auto 0;
+}
+#panel:has(.ms-template-gallery) {
+  width: min(760px, calc(100vw - 24px));
+}
+.ms-template-gallery {
+  --room-ink: var(--ink);
+}
+.ms-template-gallery h3 {
+  margin: 6px 0 0;
+  font-size: 1rem;
+}
+.ms-template-practice {
+  margin-top: 12px;
+}
+.ms-template-gallery .btn {
+  min-height: 42px;
+}

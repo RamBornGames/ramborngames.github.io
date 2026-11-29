@@ -1,8 +1,9 @@
 import { apiFetch } from './transport.js';
 import { avatar, avatarIds, esc, icon } from './ui.js';
-import { createGameView, modes, modePicker, roomChoice } from './game.js?v=3';
-import { catalogVersion } from './catalog.js?v=3';
-import { keepRecap, recapCursor, setupLibrary } from './library.js?v=3';
+import { createGameView, modes, modePicker, roomChoice } from './game.js?v=4';
+import { catalogVersion } from './catalog.js?v=4';
+import { keepRecap, recapCursor, setupLibrary } from './library.js?v=4';
+import { setupTemplateGallery } from './template-gallery.js';
 import { setupAccount } from './account.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -108,6 +109,7 @@ const account = setupAccount({
   },
 });
 library = setupLibrary({ panel, openPanel, account, request, notify: toast });
+const templates = setupTemplateGallery({ panel, openPanel, notify: toast });
 if (read('sessionStorage', giftKey)) $('#gift-strip').hidden = true;
 
 function openPanel(title, content) {
@@ -446,6 +448,9 @@ document.addEventListener('click', (event) => {
       break;
     case 'browse':
       publicList();
+      break;
+    case 'templates':
+      templates.open();
       break;
     case 'library':
       library.open();

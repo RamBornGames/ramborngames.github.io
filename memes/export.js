@@ -1,6 +1,6 @@
-import { artWidth, artHeight } from './template-layouts.js';
-import { drawCaptionBoxes, wrapCaption } from './caption-art.js';
-import { reportTemplate } from './meme-card.js?v=3';
+import { artWidth, artHeight } from './template-layouts.js?v=4';
+import { drawCaptionBoxes, wrapCaption } from './caption-art.js?v=4';
+import { reportTemplate } from './meme-card.js?v=4';
 
 function composition(template, lines) {
   const canvas = document.createElement('canvas');

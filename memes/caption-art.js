@@ -2,7 +2,7 @@ const graphemes = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(und
 const characters = (text) => graphemes ? Array.from(graphemes.segment(text), ({ segment }) => segment) : Array.from(text);
 
 // Wrap words and split long unbroken tokens without cutting emoji or accented glyphs.
-export function wrapCaption(ctx, text, width) {
+export function wrapCaption(ctx, text, width, breakWords = true) {
   return text.split('\n').flatMap((paragraph) => {
     const rows = [];
     let row = '';
@@ -15,6 +15,10 @@ export function wrapCaption(ctx, text, width) {
       }
       if (row) rows.push(row);
       row = '';
+      if (!breakWords) {
+        row = word;
+        continue;
+      }
       for (const glyph of characters(word)) {
         if (row && !fits(row + glyph)) {
           rows.push(row);
@@ -35,7 +39,7 @@ function fit(ctx, value, box) {
   for (let size = box.size; size >= smallest; size -= 1) {
     ctx.font = `${box.weight} ${size}px ${box.face}`;
     lineHeight = Math.ceil(size * 1.18);
-    rows = wrapCaption(ctx, value, width);
+    rows = wrapCaption(ctx, value, width, size === smallest);
     if (lineHeight * rows.length <= height && rows.every((row) => ctx.measureText(row).width <= width)) return { rows, lineHeight, width, shortened: false };
   }
   rows = rows.slice(0, Math.floor(height / lineHeight));
@@ -60,7 +64,8 @@ export function drawCaptionBoxes(ctx, boxes, lines, preview = false) {
     ctx.clip();
     const { rows, lineHeight, width, shortened: trimmed } = fit(ctx, value, box);
     shortened ||= trimmed;
-    ctx.textAlign = 'center';
+    ctx.textAlign = box.align ?? 'center';
+    const x = box.align === 'left' ? -width / 2 : 0;
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = box.outline;
     ctx.fillStyle = box.color;
@@ -69,8 +74,8 @@ export function drawCaptionBoxes(ctx, boxes, lines, preview = false) {
     ctx.globalAlpha = typed ? 1 : 0.76;
     rows.forEach((row, i) => {
       const y = (i - (rows.length - 1) / 2) * lineHeight;
-      ctx.strokeText(row, 0, y, width);
-      ctx.fillText(row, 0, y, width);
+      ctx.strokeText(row, x, y, width);
+      ctx.fillText(row, x, y, width);
     });
     ctx.restore();
   });

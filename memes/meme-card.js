@@ -1,6 +1,6 @@
-import { templateById } from './catalog.js?v=3';
-import { artWidth, artHeight } from './template-layouts.js';
-import { drawCaptionBoxes } from './caption-art.js';
+import { templateById } from './catalog.js?v=4';
+import { artWidth, artHeight, captionBoxes, captionLimit } from './template-layouts.js?v=4';
+import { drawCaptionBoxes } from './caption-art.js?v=4';
 import { esc } from './ui.js';
 
 export function memeCard(templateId, lines = [], gallery = false, preview = false) {
@@ -30,6 +30,22 @@ export function memeCard(templateId, lines = [], gallery = false, preview = fals
     ${media}
     <span data-line="1">${esc(lines[1] || (preview ? 'text2' : ''))}</span>
   </figure>`;
+}
+
+export function captionFields(templateId) {
+  return captionBoxes(templateId).map(({ label }, i) => {
+    const hint = 'text' + (i + 1);
+    return `<label class="ms-field">${hint} · ${esc(label)}<textarea name="caption${i}" data-caption-field
+      rows="2" maxlength="${captionLimit * 2}" placeholder="${hint}" aria-describedby="ms-caption-rule"></textarea></label>`;
+  }).join('');
+}
+
+export function captionValues(form) {
+  return Array.from(form.querySelectorAll('[data-caption-field]'), (field) => {
+    field.setCustomValidity(Array.from(field.value).length > captionLimit
+      ? `Use up to ${captionLimit} characters in this box.` : '');
+    return field.value;
+  });
 }
 
 export function paintMeme(card, draft) {
@@ -68,6 +84,6 @@ export function reportTemplate(templateId, area) {
 export async function downloadMeme(templateId, lines) {
   const template = templateById.get(templateId);
   if (!template) throw new Error('The template is unavailable.');
-  const { openExport } = await import('./export.js?v=3');
+  const { openExport } = await import('./export.js?v=4');
   openExport(template, lines);
 }

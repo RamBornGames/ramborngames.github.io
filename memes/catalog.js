@@ -1,8 +1,8 @@
-import { templateLayouts } from './template-layouts.js';
+import { templateLayouts } from './template-layouts.js?v=4';
 import { reactions } from './reactions.js';
 import { stills as archiveStills } from './stills.js';
 
-export const catalogVersion = 3;
+export const catalogVersion = 4;
 
 const photos = [
   ['unbothered', 'Absolutely unbothered', 4588035, 'Anna Shvets'],
@@ -63,6 +63,12 @@ const originals = [
 
 export const templates = [...originals, ...Object.entries(templateLayouts).map(([id, layout]) => {
   const original = originals.find((template) => template.id === layout.base);
-  return { ...original, id, title: layout.title, alt: original.alt || original.title, since: 3, boxes: layout.boxes };
+  const asset = './assets/formats/' + id;
+  const media = layout.file ? {
+    src: asset + (original.poster ? '.mp4' : '.webp'),
+    ...(original.poster && { poster: asset + '.webp' }),
+  } : {};
+  return { ...original, ...media, id, title: layout.title, alt: layout.alt || original.alt || original.title,
+    since: layout.since ?? 3, boxes: layout.boxes };
 })];
 export const templateById = new Map(templates.map((template) => [template.id, template]));

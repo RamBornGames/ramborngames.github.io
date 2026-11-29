@@ -1,6 +1,6 @@
-import { captionBoxes, captionLimit } from './template-layouts.js';
+import { captionLimit } from './template-layouts.js?v=4';
 import { avatar, esc, icon } from './ui.js';
-import { memeCard, downloadMeme, paintMeme, paintMemeCards, reportTemplate } from './meme-card.js?v=3';
+import { memeCard, downloadMeme, paintMeme, paintMemeCards, reportTemplate, captionFields, captionValues } from './meme-card.js?v=4';
 
 export const modes = {
   classic: { name: 'Normal', detail: 'Caption random templates and vote for points.' },
@@ -82,11 +82,7 @@ function caption(s) {
     <h2>Write your caption.</h2>${s.prompt ? `<p class="ms-prompt">Topic <strong>${esc(s.prompt)}</strong></p>` : ''}</div>
     <div class="ms-compose"><div class="ms-art" data-preview>${memeCard(s.templateId, [], false, true)}
       ${reportTemplate(s.templateId, 'editor')}</div>
-    <form class="ms-writing" data-form="caption">${captionBoxes(s.templateId).map(({ label }, i) => {
-      const hint = 'text' + (i + 1);
-      return `<label class="ms-field">${hint} · ${esc(label)}<textarea name="caption${i}" data-caption-field
-        rows="2" maxlength="${captionLimit * 2}" placeholder="${hint}" aria-describedby="ms-caption-rule"></textarea></label>`;
-    }).join('')}
+    <form class="ms-writing" data-form="caption">${captionFields(s.templateId)}
       <p class="ms-hint" id="ms-caption-rule">Fill any box. Up to ${captionLimit} characters per box.</p>
       <p class="ms-hint" data-fit-note role="status" hidden>Some text runs past its box. Shorten the caption to show the rest.</p>
       <button class="ms-btn ms-acid" type="submit" disabled>${icon('check', 18)} Submit meme</button>
@@ -278,18 +274,14 @@ export function createGameView({ root, action, toast, copyInvite, onExit, openLi
 
   function paintDraft(form, restore = false) {
     const fields = Array.from(form.querySelectorAll('[data-caption-field]'));
-    fields.forEach((field, i) => {
-      if (restore) field.value = memoryDraft[i] || '';
-      const tooLong = Array.from(field.value).length > captionLimit;
-      field.setCustomValidity(tooLong ? `Use up to ${captionLimit} characters in this box.` : '');
-      memoryDraft[i] = field.value;
-    });
+    if (restore) fields.forEach((field, i) => { field.value = memoryDraft[i] || ''; });
+    const lines = captionValues(form);
+    lines.forEach((line, i) => { memoryDraft[i] = line; });
     if (!restore) {
       try {
         sessionStorage.setItem(draftKey, JSON.stringify(memoryDraft));
       } catch {}
     }
-    const lines = fields.map((field) => field.value);
     const preview = view.querySelector('[data-preview] .ms-meme');
     form.querySelector('[data-fit-note]').hidden = !paintMeme(preview, lines);
     form.querySelector('[type="submit"]').disabled = !lines.some((line) => line.trim());
@@ -503,7 +495,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit, openLi
     if (form.dataset.form === 'caption') {
       if (
         await send(
-          { type: 'caption', lines: Array.from(form.querySelectorAll('[data-caption-field]'), (field) => field.value) },
+          { type: 'caption', lines: captionValues(form) },
           form.querySelector('[type="submit"]'),
         )
       )

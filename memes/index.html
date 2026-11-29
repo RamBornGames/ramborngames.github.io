@@ -17,7 +17,7 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="font" href="./fonts/barlow-900-italic.ttf" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./game.css?v=3" />
+    <link rel="stylesheet" href="./game.css?v=4" />
     <link rel="stylesheet" href="./account.css" />
   </head>
   <body>
@@ -125,7 +125,10 @@
             </article>
           </div>
         </section>
-        <button class="text-btn library-launch" data-action="library"><i data-icon="image"></i> Meme library</button>
+        <div class="ms-template-links">
+          <button class="text-btn" type="button" data-action="templates"><i data-icon="image"></i> Template gallery</button>
+          <button class="text-btn" type="button" data-action="library"><i data-icon="image"></i> Meme library</button>
+        </div>
         <aside class="gift-strip" id="gift-strip">
           <div class="gift-picture"><i data-icon="gift"></i></div>
           <div><strong>Daily gift</strong><span>Claim free coins for your next shop unlock.</span></div>
@@ -153,6 +156,6 @@
     <dialog id="account-dialog"></dialog>
     <div id="toasts" aria-live="polite" aria-atomic="false"></div>
     <noscript>Meme Social needs JavaScript to join rooms and keep players in sync.</noscript>
-    <script type="module" src="./app.js?v=3"></script>
+    <script type="module" src="./app.js?v=4"></script>
   </body>
 </html>
