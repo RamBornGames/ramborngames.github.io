@@ -5,6 +5,7 @@ import { catalogVersion } from './catalog.js?v=5';
 import { keepRecap, recapCursor, setupLibrary } from './library.js?v=5';
 import { setupTemplateGallery } from './template-gallery.js?v=5';
 import { setupAccount } from './account.js?v=5';
+import { setupFeedback } from './feedback.js';
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $('#panel');
@@ -110,6 +111,7 @@ const account = setupAccount({
 });
 library = setupLibrary({ panel, openPanel, account, request, notify: toast });
 const templates = setupTemplateGallery({ panel, openPanel, notify: toast });
+const feedback = setupFeedback({ panel, openPanel });
 if (read('sessionStorage', giftKey)) $('#gift-strip').hidden = true;
 
 function openPanel(title, content) {
@@ -428,6 +430,9 @@ document.addEventListener('click', (event) => {
     return;
   }
   switch (target.dataset.action) {
+    case 'feedback':
+      feedback.open();
+      break;
     case 'close':
       panel.close();
       break;

@@ -694,6 +694,7 @@ footer a {
 }
 footer nav {
   gap: 14px;
+  flex-wrap: wrap;
 }
 footer button {
   border: 0;
@@ -748,13 +749,58 @@ dialog::backdrop {
   font-size: 0.87rem;
   font-weight: 700;
 }
-.panel-form input {
+.panel-form input,
+.panel-form select,
+.panel-form textarea {
   width: 100%;
   border: 1.5px solid var(--ink);
   border-radius: 6px;
   min-height: 44px;
   padding: 8px 11px;
   background: white;
+}
+#feedback-form select,
+#feedback-form textarea {
+  color: var(--ink);
+  font: inherit;
+}
+#feedback-form textarea {
+  resize: vertical;
+}
+.feedback-adjustment {
+  border: 1px solid #b9b3ae;
+  border-radius: 7px;
+  padding: 8px 10px 10px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.feedback-adjustment legend {
+  padding-inline: 4px;
+  font-weight: 700;
+}
+.feedback-adjustment select {
+  display: block;
+  margin-top: 3px;
+}
+#feedback-form .feedback-incident {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#feedback-form .feedback-incident[hidden] {
+  display: none;
+}
+#feedback-form .feedback-incident input {
+  width: 18px;
+  min-height: 18px;
+}
+.feedback-result p {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.feedback-result code {
+  font-size: 0.85em;
 }
 .room-code-join {
   border-bottom: 1px solid #d9d4cb;

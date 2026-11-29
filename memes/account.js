@@ -74,6 +74,10 @@ const notes = {
   ],
   privacy: [
     [
+      'Support and error reporting',
+      'If you send feedback, the studio queues the topic and any details you choose to share for Zendesk. Keep personal information out of reports. The game can count matching requests from different networks to release interface updates. When error reporting is enabled, Sentry receives the fault category, game component, code location and release. You can include a recent error reference in a bug report.',
+    ],
+    [
       'In a room',
       'The game server receives your nickname, avatar, captions, votes and game actions. Other players see your nickname, published captions and results. People who receive a private invitation can share it. Downloaded memes can outlive the room.',
     ],

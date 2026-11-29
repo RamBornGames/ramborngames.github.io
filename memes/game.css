@@ -710,6 +710,50 @@
 .ms-apply {
   margin-top: 14px;
 }
+.larger-room-controls .ms-room .ms-btn,
+.larger-room-controls .ms-manage,
+.larger-room-controls .ms-chat button {
+  min-width: 52px;
+  min-height: 52px;
+}
+.larger-room-controls .ms-votes {
+  gap: 10px;
+}
+.clear-round-timer .ms-clock {
+  align-items: center;
+  border: 2px solid var(--room-ink);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--room-paper);
+}
+.clear-round-timer .ms-clock time {
+  color: var(--room-ink);
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+.clear-round-timer .ms-clock progress {
+  height: 12px;
+}
+.ms-writing textarea {
+  font-size: var(--feedback-caption-editor-font-size, 16px);
+  line-height: var(--feedback-caption-editor-line-height, normal);
+}
+.ms-messages {
+  font-size: var(--feedback-room-chat-font-size, 13px);
+  line-height: var(--feedback-room-chat-line-height, inherit);
+}
+.ms-chat input {
+  font-size: var(--feedback-room-chat-font-size, 16px);
+  line-height: var(--feedback-room-chat-line-height, normal);
+}
+.ms-person b {
+  font-size: var(--feedback-lobby-roster-font-size, 14px);
+  line-height: var(--feedback-lobby-roster-line-height, inherit);
+}
+.ms-person span {
+  font-size: var(--feedback-lobby-roster-font-size, 12px);
+  line-height: var(--feedback-lobby-roster-line-height, inherit);
+}
 
 .ms-meme-media {
   position: relative;
