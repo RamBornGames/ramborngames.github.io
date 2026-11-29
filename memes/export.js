@@ -1,35 +1,18 @@
-// Wrap long unbroken captions too. Emoji and other Unicode code points stay intact.
-function wrap(ctx, text, width) {
-  const lines = [];
-  let line = '';
-  for (const word of text.trim().split(/\s+/u).filter(Boolean)) {
-    const combined = line ? line + ' ' + word : word;
-    if (ctx.measureText(combined).width <= width) {
-      line = combined;
-      continue;
-    }
-    if (line) lines.push(line);
-    line = '';
-    for (const character of word) {
-      if (line && ctx.measureText(line + character).width > width) {
-        lines.push(line);
-        line = '';
-      }
-      line += character;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
+import { artWidth, artHeight } from './template-layouts.js';
+import { drawCaptionBoxes, wrapCaption } from './caption-art.js';
+import { reportTemplate } from './meme-card.js?v=3';
 
 function composition(template, lines) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('The browser could not create the image.');
-  const width = 800, artHeight = 600, lineHeight = 53;
+  const width = artWidth, lineHeight = 53;
   const font = 'bold 45px Arial, sans-serif';
   ctx.font = font;
-  const rows = [0, 1].map((i) => wrap(ctx, lines[i] || '', width - 54));
+  const rows = template.boxes ? [[], []] : [0, 1].map((i) => {
+    const text = lines[i]?.trim();
+    return text ? wrapCaption(ctx, text, width - 54) : [];
+  });
   const band = (group) => group.length ? group.length * lineHeight + 28 : 0;
   const top = band(rows[0]);
   const credit = template.attribution;
@@ -50,11 +33,19 @@ function composition(template, lines) {
     ctx.font = '15px Arial, sans-serif';
     ctx.fillText(credit + ' · creativecommons.org/licenses/by/3.0', width / 2, canvas.height - 13, width - 20);
   }
+  let overlay;
+  if (template.boxes) {
+    overlay = document.createElement('canvas');
+    overlay.width = width;
+    overlay.height = artHeight;
+    drawCaptionBoxes(overlay.getContext('2d'), template.boxes, lines);
+  }
   function draw(media) {
     const w = media.videoWidth || media.naturalWidth, h = media.videoHeight || media.naturalHeight;
     const scale = Math.max(width / w, artHeight / h);
     const sw = width / scale, sh = artHeight / scale;
     ctx.drawImage(media, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, top, width, artHeight);
+    if (overlay) ctx.drawImage(overlay, 0, top);
   }
   return { canvas, draw };
 }
@@ -125,6 +116,7 @@ export function openExport(template, lines) {
   const actions = dialog.querySelector('.ms-export-actions');
   const status = dialog.querySelector('[role=status]');
   const close = control('Close', () => dialog.close(), true);
+  dialog.firstElementChild.insertAdjacentHTML('beforeend', reportTemplate(template.id, 'export'));
   dialog.firstElementChild.append(close);
   document.body.append(dialog);
   dialog.showModal();

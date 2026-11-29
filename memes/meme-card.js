@@ -1,10 +1,10 @@
-import { templates } from './catalog.js';
+import { templateById } from './catalog.js?v=3';
+import { artWidth, artHeight } from './template-layouts.js';
+import { drawCaptionBoxes } from './caption-art.js';
 import { esc } from './ui.js';
 
-const catalog = new Map(templates.map((template) => [template.id, template]));
-
-export function memeCard(templateId, lines = [], gallery = false) {
-  const template = catalog.get(templateId);
+export function memeCard(templateId, lines = [], gallery = false, preview = false) {
+  const template = templateById.get(templateId);
   if (!template) return '';
   const alt = esc(template.alt || template.title);
   const lazy = gallery ? ' loading="lazy"' : '';
@@ -20,16 +20,54 @@ export function memeCard(templateId, lines = [], gallery = false) {
       media = `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${poster}">${media}</picture>`;
     }
   }
+  if (template.boxes) return `<figure class="ms-meme" data-layout="${esc(templateId)}">
+    <div class="ms-meme-media">${media}<canvas width="${artWidth}" height="${artHeight}" aria-hidden="true"></canvas></div>
+    <div class="ms-sr" ${preview ? 'aria-hidden="true"' : ''}>${template.boxes.map((_, i) =>
+      `<span data-caption-index="${i}">${esc(lines[i] || '')}</span>`).join(' ')}</div>
+  </figure>`;
   return `<figure class="ms-meme">
-    <span data-line="0">${esc(lines[0] || '')}</span>
+    <span data-line="0">${esc(lines[0] || (preview ? 'text1' : ''))}</span>
     ${media}
-    <span data-line="1">${esc(lines[1] || '')}</span>
+    <span data-line="1">${esc(lines[1] || (preview ? 'text2' : ''))}</span>
   </figure>`;
 }
 
+export function paintMeme(card, draft) {
+  const boxes = templateById.get(card.dataset.layout)?.boxes;
+  if (!boxes) {
+    if (draft) card.querySelectorAll('[data-line]').forEach((node, i) => {
+      node.textContent = draft[i]?.trim() || 'text' + (i + 1);
+      node.classList.toggle('ms-caption-placeholder', !draft[i]?.trim());
+    });
+    return false;
+  }
+  const canvas = card.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  ctx.clearRect(0, 0, artWidth, artHeight);
+  const lines = draft || Array.from(card.querySelectorAll('[data-caption-index]'), (node) => node.textContent);
+  return drawCaptionBoxes(ctx, boxes, lines, Boolean(draft));
+}
+
+export function paintMemeCards(container) {
+  container.querySelectorAll('[data-layout]').forEach((card) => paintMeme(card));
+}
+
+export function templateReportLink(templateId, area) {
+  const subject = encodeURIComponent(`Meme Social template layout: ${templateId}`);
+  const body = encodeURIComponent(`Template: ${templateId}\nGame view: ${area}\n\nWhat happened?\n`);
+  return `mailto:hello@ramseyfireborngames.com?subject=${subject}&body=${body}`;
+}
+
+export function reportTemplate(templateId, area) {
+  return `<a class="ms-template-report" href="${esc(templateReportLink(templateId, area))}"
+    data-report-template="${esc(templateId)}" data-template-area="${esc(area)}"
+    aria-label="Report template layout ${esc(templateId)}">Report layout</a>`;
+}
+
 export async function downloadMeme(templateId, lines) {
-  const template = catalog.get(templateId);
+  const template = templateById.get(templateId);
   if (!template) throw new Error('The template is unavailable.');
-  const { openExport } = await import('./export.js');
+  const { openExport } = await import('./export.js?v=3');
   openExport(template, lines);
 }

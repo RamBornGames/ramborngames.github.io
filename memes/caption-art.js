@@ -1,0 +1,78 @@
+const graphemes = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const characters = (text) => graphemes ? Array.from(graphemes.segment(text), ({ segment }) => segment) : Array.from(text);
+
+// Wrap words and split long unbroken tokens without cutting emoji or accented glyphs.
+export function wrapCaption(ctx, text, width) {
+  return text.split('\n').flatMap((paragraph) => {
+    const rows = [];
+    let row = '';
+    const fits = (value) => ctx.measureText(value).width <= width;
+    for (const word of paragraph.trim().split(/\s+/u).filter(Boolean)) {
+      const next = row ? row + ' ' + word : word;
+      if (fits(next)) {
+        row = next;
+        continue;
+      }
+      if (row) rows.push(row);
+      row = '';
+      for (const glyph of characters(word)) {
+        if (row && !fits(row + glyph)) {
+          rows.push(row);
+          row = '';
+        }
+        row += glyph;
+      }
+    }
+    return [...rows, row];
+  });
+}
+
+function fit(ctx, value, box) {
+  const width = box.width - 16;
+  const height = box.height - 12;
+  const smallest = 24;
+  let rows, lineHeight;
+  for (let size = box.size; size >= smallest; size -= 1) {
+    ctx.font = `${box.weight} ${size}px ${box.face}`;
+    lineHeight = Math.ceil(size * 1.18);
+    rows = wrapCaption(ctx, value, width);
+    if (lineHeight * rows.length <= height && rows.every((row) => ctx.measureText(row).width <= width)) return { rows, lineHeight, width, shortened: false };
+  }
+  rows = rows.slice(0, Math.floor(height / lineHeight));
+  let ending = characters(rows.at(-1).trimEnd());
+  while (ending.length && ctx.measureText(ending.join('') + '…').width > width) ending.pop();
+  rows[rows.length - 1] = ending.join('') + '…';
+  return { rows, lineHeight, width, shortened: true };
+}
+
+// The same painter is used for the editor, reveals, the library and exported files.
+export function drawCaptionBoxes(ctx, boxes, lines, preview = false) {
+  let shortened = false;
+  boxes.forEach((box, index) => {
+    const typed = lines[index]?.trim();
+    const value = typed || (preview ? 'text' + (index + 1) : '');
+    if (!value) return;
+    ctx.save();
+    ctx.translate(box.x, box.y);
+    ctx.rotate(box.rotation * Math.PI / 180);
+    ctx.beginPath();
+    ctx.rect(-box.width / 2, -box.height / 2, box.width, box.height);
+    ctx.clip();
+    const { rows, lineHeight, width, shortened: trimmed } = fit(ctx, value, box);
+    shortened ||= trimmed;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = box.outline;
+    ctx.fillStyle = box.color;
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = typed ? 1 : 0.76;
+    rows.forEach((row, i) => {
+      const y = (i - (rows.length - 1) / 2) * lineHeight;
+      ctx.strokeText(row, 0, y, width);
+      ctx.fillText(row, 0, y, width);
+    });
+    ctx.restore();
+  });
+  return shortened;
+}

@@ -487,6 +487,7 @@
   padding: 0.3em 0.58em;
   text-align: center;
   overflow-wrap: anywhere;
+  white-space: pre-line;
   font:
     bold clamp(16px, 2vw, 26px)/1.18 Arial,
     sans-serif;
@@ -708,4 +709,33 @@
 }
 .ms-apply {
   margin-top: 14px;
+}
+
+.ms-meme-media {
+  position: relative;
+}
+.ms-meme-media canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ms-meme .ms-caption-placeholder {
+  opacity: .62;
+}
+.ms-template-report {
+  display: block;
+  width: fit-content;
+  margin: .3rem auto 0;
+  padding: .4rem .55rem;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: .82rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
 }

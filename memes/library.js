@@ -1,4 +1,4 @@
-import { memeCard, downloadMeme } from './meme-card.js';
+import { memeCard, downloadMeme, paintMemeCards, reportTemplate } from './meme-card.js?v=3';
 import { esc } from './ui.js';
 
 const key = 'meme-social:guest-recap:v1';
@@ -79,7 +79,7 @@ export function setupLibrary({ panel, openPanel, request, account, notify }) {
         ${button('saved', 'Saved memes', `aria-pressed="${tab === 'saved'}"`)}</div>
         ${hasBoth ? `<label>Recent game <select data-source><option value="profile" ${useLocal ? '' : 'selected'}>From my profile</option><option value="device" ${useLocal ? 'selected' : ''}>Guest game on this device</option></select></label>` : ''}
         ${items.length ? `<div class="ms-gallery">${items.map((entry, i) => `<article class="ms-entry">
-        ${memeCard(entry.templateId, entry.lines, true)}<div class="ms-credit"><b>${esc(entry.name)}</b><small>Round ${esc(entry.round)}</small></div>
+        ${memeCard(entry.templateId, entry.lines, true)}${reportTemplate(entry.templateId, 'library')}<div class="ms-credit"><b>${esc(entry.name)}</b><small>Round ${esc(entry.round)}</small></div>
         <div class="library-actions">${button('export', 'Export meme', `data-i="${i}"`)}
         ${tab === 'saved' ? button('remove', 'Remove', `data-i="${i}"`) :
           button('save', saved.has(entry.id) ? 'Saved' : account.current ? 'Save to library' : 'Sign in to save',
@@ -87,6 +87,7 @@ export function setupLibrary({ panel, openPanel, request, account, notify }) {
           `<p>${copy}</p>${!account.current && tab === 'saved' ? button('signin', 'Sign in') : ''}`}
         ${total > perPage ? `<div class="library-pages">${button('previous', 'Previous', page ? '' : 'disabled')}
           <span>Page ${page + 1} of ${Math.ceil(total / perPage)}</span>${button('next', 'Next', (page + 1) * perPage >= total ? 'disabled' : '')}</div>` : ''}`;
+      paintMemeCards(area);
     } catch (error) {
       if (version === load && active() === area) {
         area.innerHTML = `<p role="alert">${esc(error.message)}</p><button class="btn" data-library="retry">Try again</button>`;

@@ -1,5 +1,6 @@
+import { captionBoxes, captionLimit } from './template-layouts.js';
 import { avatar, esc, icon } from './ui.js';
-import { memeCard, downloadMeme } from './meme-card.js';
+import { memeCard, downloadMeme, paintMeme, paintMemeCards, reportTemplate } from './meme-card.js?v=3';
 
 export const modes = {
   classic: { name: 'Normal', detail: 'Caption random templates and vote for points.' },
@@ -76,14 +77,19 @@ function caption(s) {
     return waiting('You’re spectating', 'Watch the reveals. You’ll get a template next round.');
   if (s.lines)
     return `<section class="ms-panel ms-stage"><div class="ms-stage-title"><div class="ms-kicker">${icon('check', 16)} Submitted</div><h2>Your meme is in.</h2><p>Waiting for the other captions.${s.mode === 'same' ? '' : ' ' + swapCount(s, 'unused this round.')}</p></div>
-    <div class="ms-art">${memeCard(s.templateId, s.lines)}</div></section>`;
+    <div class="ms-art">${memeCard(s.templateId, s.lines)}${reportTemplate(s.templateId, 'editor')}</div></section>`;
   return `<section class="ms-panel ms-stage"><div class="ms-stage-title"><div class="ms-kicker">${modes[s.mode].name} · Creation</div>
     <h2>Write your caption.</h2>${s.prompt ? `<p class="ms-prompt">Topic <strong>${esc(s.prompt)}</strong></p>` : ''}</div>
-    <div class="ms-compose"><div class="ms-art" data-preview>${memeCard(s.templateId)}</div>
-    <form class="ms-writing" data-form="caption"><label class="ms-field">Top caption<textarea name="top" rows="2" maxlength="120" placeholder="Set it up…" aria-describedby="ms-caption-rule"></textarea></label>
-      <label class="ms-field">Bottom caption<textarea name="bottom" rows="2" maxlength="120" placeholder="Land the joke…" aria-describedby="ms-caption-rule"></textarea></label>
-      <p class="ms-hint" id="ms-caption-rule">Use either line or both. Up to 120 characters each.</p>
-      <button type="submit" class="ms-btn ms-acid" disabled>${icon('check', 18)} Submit meme</button>
+    <div class="ms-compose"><div class="ms-art" data-preview>${memeCard(s.templateId, [], false, true)}
+      ${reportTemplate(s.templateId, 'editor')}</div>
+    <form class="ms-writing" data-form="caption">${captionBoxes(s.templateId).map(({ label }, i) => {
+      const hint = 'text' + (i + 1);
+      return `<label class="ms-field">${hint} · ${esc(label)}<textarea name="caption${i}" data-caption-field
+        rows="2" maxlength="${captionLimit * 2}" placeholder="${hint}" aria-describedby="ms-caption-rule"></textarea></label>`;
+    }).join('')}
+      <p class="ms-hint" id="ms-caption-rule">Fill any box. Up to ${captionLimit} characters per box.</p>
+      <p class="ms-hint" data-fit-note role="status" hidden>Some text runs past its box. Shorten the caption to show the rest.</p>
+      <button class="ms-btn ms-acid" type="submit" disabled>${icon('check', 18)} Submit meme</button>
       ${s.mode === 'same' ? '' : button('reroll', ['Change template', swapCount(s, 'left')].filter(Boolean).join(' · '), 'refresh', 'ms-quiet', s.canReroll ? '' : 'disabled')}
     </form></div></section>`;
 }
@@ -112,7 +118,7 @@ function reveal(s, me) {
   const canGiveBuddy = interactive && !relaxed && s.settings.allowBuddy;
   return `<section class="ms-panel ms-stage ms-voting"><div class="ms-stage-title"><div class="ms-kicker">Meme ${s.index + 1} of ${s.totalEntries}</div>
     <h2>${relaxed ? 'The meme gallery.' : 'Rate this meme.'}</h2></div>
-    <div class="ms-art">${memeCard(entry.templateId, entry.lines)}</div>
+    <div class="ms-art">${memeCard(entry.templateId, entry.lines)}${reportTemplate(entry.templateId, 'reveal')}</div>
     ${
       interactive && !relaxed
         ? `<div class="ms-votes" role="group" aria-label="Rate this meme">
@@ -158,7 +164,7 @@ function results(s) {
         ? `<div class="ms-gallery">${s.results
             .map(
               (entry) => `<article class="ms-entry">
-      ${memeCard(entry.templateId, entry.lines, true)}<div class="ms-credit"><b>${esc(entry.name)}</b>${relaxed ? '' : `<strong>${fmt(entry.score)} pts</strong>`}</div>
+      ${memeCard(entry.templateId, entry.lines, true)}${reportTemplate(entry.templateId, 'recap')}<div class="ms-credit"><b>${esc(entry.name)}</b>${relaxed ? '' : `<strong>${fmt(entry.score)} pts</strong>`}</div>
       ${
         relaxed
           ? ''
@@ -244,7 +250,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit, openLi
   let serverOffset = 0;
   let phaseSeconds = 1;
   let draftKey = '';
-  let memoryDraft = ['', ''];
+  let memoryDraft = [];
   let busy = false;
   let chatId = '';
 
@@ -261,31 +267,32 @@ export function createGameView({ root, action, toast, copyInvite, onExit, openLi
       if (draftKey) sessionStorage.removeItem(draftKey);
     } catch {}
     draftKey = key;
-    memoryDraft = ['', ''];
+    memoryDraft = [];
     if (!key) return;
     try {
       const stored = JSON.parse(sessionStorage.getItem(key));
       if (Array.isArray(stored))
-        memoryDraft = stored.slice(0, 2).map((line) => String(line).slice(0, 120));
+        memoryDraft = stored.slice(0, 4).map((line) => Array.from(String(line)).slice(0, captionLimit).join(''));
     } catch {}
   }
 
   function paintDraft(form, restore = false) {
-    const fields = [form.elements.top, form.elements.bottom];
-    if (restore)
-      fields.forEach((field, i) => {
-        field.value = memoryDraft[i] || '';
-      });
-    memoryDraft = fields.map((field) => field.value);
+    const fields = Array.from(form.querySelectorAll('[data-caption-field]'));
+    fields.forEach((field, i) => {
+      if (restore) field.value = memoryDraft[i] || '';
+      const tooLong = Array.from(field.value).length > captionLimit;
+      field.setCustomValidity(tooLong ? `Use up to ${captionLimit} characters in this box.` : '');
+      memoryDraft[i] = field.value;
+    });
     if (!restore) {
       try {
         sessionStorage.setItem(draftKey, JSON.stringify(memoryDraft));
       } catch {}
     }
-    view.querySelectorAll('[data-preview] [data-line]').forEach((node) => {
-      node.textContent = memoryDraft[Number(node.dataset.line)];
-    });
-    form.querySelector('[type="submit"]').disabled = !memoryDraft.some((line) => line.trim());
+    const lines = fields.map((field) => field.value);
+    const preview = view.querySelector('[data-preview] .ms-meme');
+    form.querySelector('[data-fit-note]').hidden = !paintMeme(preview, lines);
+    form.querySelector('[type="submit"]').disabled = !lines.some((line) => line.trim());
   }
 
   function tick() {
@@ -353,8 +360,8 @@ export function createGameView({ root, action, toast, copyInvite, onExit, openLi
       if (form) {
         paintDraft(form, true);
         if (rerollFocused)
-          (form.querySelector('[data-command="reroll"]:enabled') ?? form.elements.top).focus();
-      }
+          (form.querySelector('[data-command="reroll"]:enabled') ?? form.querySelector('textarea')).focus();
+      } else paintMemeCards(main);
     }
     update(view.querySelector('.ms-people'), roster(s));
     view.querySelector('[data-form="chat"]').hidden = !s.canChat;
@@ -496,7 +503,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit, openLi
     if (form.dataset.form === 'caption') {
       if (
         await send(
-          { type: 'caption', lines: [form.elements.top.value, form.elements.bottom.value] },
+          { type: 'caption', lines: Array.from(form.querySelectorAll('[data-caption-field]'), (field) => field.value) },
           form.querySelector('[type="submit"]'),
         )
       )
