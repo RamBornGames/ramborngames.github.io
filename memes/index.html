@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://ramseyfireborngames.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#faf8f3" />
+    <meta
+      name="description"
+      content="Caption a photo, vote on your friends’ memes and crown a winner. Meme Social is a free multiplayer party game from Ramsey Fireborn Games."
+    />
+    <title>Meme Social · Ramsey Fireborn Games</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="font" href="./fonts/barlow-900-italic.ttf" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./game.css" />
+    <link rel="stylesheet" href="./account.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to game</a>
+    <header class="site-header">
+      <div class="topbar">
+        <a href="./" class="brand" aria-label="Meme Social home"
+          ><img src="./favicon.svg" alt="" /><span>MEME SOCIAL</span></a
+        >
+        <nav class="main-nav" aria-label="Main">
+          <button data-home class="nav-play active"><i data-icon="controller"></i> Play</button>
+          <button data-section="shop"><i data-icon="store"></i> Shop</button>
+          <button data-section="faq"><i data-icon="help"></i> How to play</button>
+        </nav>
+        <div class="account-nav">
+          <button class="gift-nav" data-section="gift" aria-label="Daily gift">
+            <i data-icon="gift"></i><span>Daily gift</span></button
+          ><button class="sign-nav" data-section="profile">
+            <i data-icon="user"></i><span id="sign-label">Sign in</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div id="home-view">
+        <div id="resume" hidden role="status"></div>
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-dots"></div>
+          <div class="hero-copy">
+            <div class="genre"><i data-icon="controller"></i> Multiplayer party game</div>
+            <h1 id="hero-title">CAPTION <em>THIS!</em></h1>
+            <p>Make a meme. Get the laughs. Vote for the funniest caption in the room.</p>
+            <div class="hero-facts">
+              <span><i data-icon="users"></i> 2–30 players</span><b>✦</b
+              ><span><i data-icon="globe"></i> Free to play</span>
+            </div>
+          </div>
+          <div
+            class="collage"
+            role="img"
+            aria-label="Two photo cards. A Shiba Inu in sunglasses is captioned Me pretending I have a plan."
+          >
+            <div class="back-photo"><img src="./assets/nosey.webp" alt="" /></div>
+            <div class="meme-photo">
+              <div class="dog-photo"></div>
+              <span>me pretending i have a plan</span>
+            </div>
+            <span class="tape" aria-hidden="true"></span>
+            <span class="laugh-sticker" aria-hidden="true">LOL!</span>
+            <svg class="hero-spark" viewBox="0 0 60 60" aria-hidden="true">
+              <path
+                d="m30 3 5 19 19-4-12 14 14 14-20-4-7 16-2-20-21 3 16-13L9 13l17 7z"
+                fill="#fffcef"
+                stroke="#1a1822"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        </section>
+
+        <section class="lobby-section" aria-labelledby="lobby-heading">
+          <div class="section-title">
+            <h2 id="lobby-heading">Play lobby</h2>
+            <button class="text-btn" data-action="browse">
+              <i data-icon="globe"></i> Browse lobbies
+            </button>
+          </div>
+          <div class="launch-grid">
+            <article class="identity">
+              <div class="card-meta"><span class="tiny-line"></span> Your player</div>
+              <div class="avatar-line">
+                <button id="change-avatar" data-action="avatar" aria-label="Choose your avatar"></button>
+                <div>
+                  <strong id="display-name"></strong><small id="identity-status">Guest player</small>
+                </div>
+              </div>
+              <div class="name-field">
+                <label class="sr-only" for="nickname">Player nickname</label
+                ><input id="nickname" maxlength="20" autocomplete="off" spellcheck="false" /><button
+                  data-action="shuffle"
+                  aria-label="Random nickname"
+                  title="Random nickname"
+                >
+                  <i data-icon="dice"></i>
+                </button>
+              </div>
+            </article>
+            <article class="launch-card quick">
+              <div class="tile-art bolt-art"><i data-icon="bolt"></i></div>
+              <div class="tile-copy">
+                <h3>Quick play</h3>
+                <p>Jump into a public game.</p>
+              </div>
+              <button data-action="quick" class="btn dark"><i data-icon="play"></i> Find a game</button>
+            </article>
+            <article class="launch-card private">
+              <div class="tile-art private-art"><i data-icon="users"></i></div>
+              <div class="tile-copy">
+                <h3>Private game</h3>
+                <p>Bring your own crowd.</p>
+              </div>
+              <button data-action="private" class="btn"><i data-icon="key"></i> Host or join</button>
+            </article>
+          </div>
+        </section>
+        <aside class="gift-strip" id="gift-strip">
+          <div class="gift-picture"><i data-icon="gift"></i></div>
+          <div><strong>Daily gift</strong><span>Claim free coins for your next shop unlock.</span></div>
+          <button class="gift-claim" data-section="gift">View gift <i data-icon="chevron"></i></button
+          ><button class="strip-close" data-action="dismiss-gift" aria-label="Dismiss daily gift banner">
+            <i data-icon="x"></i>
+          </button>
+        </aside>
+      </div>
+      <section id="room-view" hidden aria-label="Game room"></section>
+      <div id="connection" role="status" hidden></div>
+    </main>
+    <footer>
+      <div class="foot-brand">
+        <img src="./favicon.svg" alt="" /><a href="/">Ramsey Fireborn Games</a>
+      </div>
+      <nav aria-label="Information">
+        <a href="?info=faq" data-section="faq">FAQ</a><a href="?info=news" data-section="news">News</a
+        ><a href="?info=credits" data-section="credits">Credits</a
+        ><a href="?info=terms" data-section="terms">Terms</a
+        ><a href="?info=privacy" data-section="privacy">Privacy</a>
+      </nav>
+    </footer>
+    <dialog id="panel"></dialog>
+    <dialog id="account-dialog"></dialog>
+    <div id="toasts" aria-live="polite" aria-atomic="false"></div>
+    <noscript>Meme Social needs JavaScript to join rooms and keep players in sync.</noscript>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

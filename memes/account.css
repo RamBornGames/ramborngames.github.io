@@ -1,0 +1,242 @@
+dialog.acct-dialog {
+  width: min(31rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: 85dvh;
+  margin: auto;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 5px 6px 0 var(--ink);
+  color: var(--ink);
+  box-sizing: border-box;
+  overflow: auto;
+}
+.acct-dialog::backdrop {
+  background: rgba(21, 18, 31, 0.58);
+}
+.acct-head {
+  padding: 1.2rem 1.3rem 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 2px solid var(--ink);
+}
+.acct-head h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  margin: 0;
+  color: inherit;
+}
+.acct-head h2:focus {
+  outline: 0;
+}
+.acct-close,
+.acct-button,
+.acct-body summary,
+.acct-body input {
+  font: inherit;
+}
+.acct-close,
+.acct-button {
+  cursor: pointer;
+  color: inherit;
+  font-weight: 750;
+  border: 2px solid var(--ink);
+}
+.acct-close {
+  background: white;
+  border-radius: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.55rem;
+  line-height: 1;
+  flex-shrink: 0;
+  padding: 0;
+}
+.acct-body {
+  padding: 1.1rem 1.3rem 1.4rem;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0.76rem;
+  text-align: left;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.acct-body p,
+.acct-body h3 {
+  margin: 0;
+  color: inherit;
+}
+.acct-body h3 {
+  font-size: 1.16rem;
+  line-height: 1.25;
+}
+.acct-body p + h3 {
+  margin-top: 0.45rem;
+}
+.acct-body a {
+  color: #5132a6;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.acct-body .acct-balance {
+  font-weight: 750;
+  background: #fff0ad;
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.8rem;
+}
+.acct-button {
+  background: var(--lime);
+  padding: 0.62rem 0.9rem;
+  min-height: 44px;
+  border-radius: 0.55rem;
+  text-align: center;
+  line-height: 1.15;
+}
+.acct-secondary {
+  background: var(--paper);
+}
+.acct-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.acct-button:enabled:hover,
+.acct-close:enabled:hover {
+  background: var(--purple);
+}
+.acct-dialog :is(button, a, input, summary):focus-visible {
+  outline: 3px solid #5e36cc;
+  outline-offset: 2px;
+}
+.acct-field,
+.acct-form {
+  display: grid;
+  gap: 0.42rem;
+}
+.acct-form {
+  gap: 0.7rem;
+}
+.acct-field {
+  font-weight: 700;
+}
+.acct-field input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 0.48rem;
+  color: var(--ink);
+  background: white;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  font-size: 16px;
+}
+.acct-body details {
+  border-bottom: 1px solid #beb7ab;
+  padding: 0.25rem 0;
+}
+.acct-body details p,
+.acct-body details form {
+  margin-bottom: 0.6rem;
+}
+.acct-body summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.6rem 0;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.acct-small {
+  font-size: 0.9rem;
+}
+.acct-small button {
+  display: inline;
+  min-height: 0;
+  padding: 0.2rem;
+  color: #5132a6;
+  background: none;
+  border: none;
+  text-decoration: underline;
+}
+.acct-items {
+  display: grid;
+  gap: 0.55rem;
+}
+.acct-item {
+  display: grid;
+  grid-template-columns: 2.8rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  padding: 0.62rem;
+  align-items: center;
+  border: 1px solid #b4aa9a;
+  border-radius: 0.75rem;
+}
+.acct-mark,
+.acct-gift-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 0.7rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.acct-mark {
+  width: 2.8rem;
+  height: 2.8rem;
+  background: #e5ddc9;
+  font-size: 1.65rem;
+}
+.acct-mark.plus {
+  background: #ceead3;
+}
+.acct-mark.premium {
+  background: #dcd1ff;
+}
+.acct-mark.elite {
+  background: #ffdb72;
+}
+.acct-gift-icon {
+  align-self: center;
+  width: 4rem;
+  height: 4rem;
+  background: #ffdb72;
+  font-size: 2.7rem;
+  transform: rotate(-5deg);
+}
+.acct-item small {
+  display: block;
+  color: #514c51;
+}
+.acct-body .acct-error {
+  color: #942445;
+  font-weight: 650;
+}
+.acct-credits {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+@media (max-width: 380px) {
+  .acct-body,
+  .acct-head {
+    padding: 1rem;
+  }
+  .acct-item {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: 0.4rem;
+  }
+  .acct-mark {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.25rem;
+  }
+  .acct-item button {
+    padding: 0.5rem;
+  }
+}
+.acct-head h2 {
+  flex: 1;
+}
