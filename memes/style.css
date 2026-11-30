@@ -298,6 +298,8 @@ main {
 }
 .back-photo,
 .meme-photo {
+  color: var(--ink);
+  text-decoration: none;
   position: absolute;
   background: #fffdf6;
   border: 2.4px solid var(--ink);
@@ -329,11 +331,11 @@ main {
   display: flex;
   flex-direction: column;
 }
-.dog-photo {
+.featured-photo {
   flex: 1;
   min-height: 0;
   border: 1.5px solid var(--ink);
-  background: #fbd5e9 url('./assets/unbothered.webp') center 65%/126% auto no-repeat;
+  background: #fbd5e9 url('https://i.imgflip.com/23ls.jpg') center / cover no-repeat;
 }
 .meme-photo span {
   display: block;
@@ -1220,7 +1222,7 @@ dialog:has(.meme-library) {
     height: 78%;
     top: 8%;
   }
-  .dog-photo {
+  .featured-photo {
     background-size: 115% auto;
   }
   .meme-photo span {

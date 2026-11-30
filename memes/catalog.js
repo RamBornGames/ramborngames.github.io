@@ -1,8 +1,11 @@
-import { templateLayouts } from './template-layouts.js?v=5';
+import { imgflipTemplates } from './imgflip-templates.js';
+import { redditTemplates } from './reddit-templates.js';
+import { rankedBoxes } from './ranked-layouts.js';
+import { templateLayouts } from './template-layouts.js?v=7';
 import { reactions } from './reactions.js';
 import { stills as archiveStills } from './stills.js';
 
-export const catalogVersion = 5;
+export const catalogVersion = 6;
 
 const photos = [
   ['unbothered', 'Absolutely unbothered', 4588035, 'Anna Shvets'],
@@ -62,7 +65,7 @@ const originals = [
   ...archiveStills.map((template) => ({ ...template, since: 2, retired: true })),
 ];
 
-export const templates = [...originals, ...Object.entries(templateLayouts).map(([id, layout]) => {
+const archive = [...originals, ...Object.entries(templateLayouts).map(([id, layout]) => {
   const original = originals.find((template) => template.id === layout.base);
   const asset = './assets/formats/' + id;
   const media = layout.file ? {
@@ -75,7 +78,13 @@ export const templates = [...originals, ...Object.entries(templateLayouts).map((
   return { ...original, ...media, ...credit, id, title: layout.title, alt: layout.alt || original.alt || original.title,
     since: layout.since ?? 3, boxes: layout.boxes, retired: true };
 })];
-export const templateById = new Map(templates.map((template) => [template.id, template]));
 
-// Retired IDs stay available to saved memes and already-dealt rounds.
-export const activeTemplates = templates.filter((template) => !template.retired);
+export const activeTemplates = [...imgflipTemplates, ...redditTemplates].map((entry) => ({
+  ...entry, since: 6, boxes: rankedBoxes[entry.id],
+}));
+
+// Keep the same artwork and caption counts for saved IDs and version-pinned rooms.
+export const templates = [...activeTemplates, ...archive.map((entry) => ({
+  ...entry, retired: true, lastDealVersion: entry.retired ? 0 : 5,
+}))];
+export const templateById = new Map(templates.map((entry) => [entry.id, entry]));

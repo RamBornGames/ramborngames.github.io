@@ -1,7 +1,7 @@
 const modules = new Set([
   'account.js', 'app.js', 'caption-art.js', 'catalog.js', 'diagnostics.js', 'export.js', 'feedback.js', 'feedback-catalog.js',
   'feedback-adjustments.js', 'game.js', 'library.js', 'meme-card.js', 'reactions.js', 'stills.js',
-  'template-gallery.js', 'template-layouts.js', 'transport.js', 'ui.js',
+  'imgflip-templates.js', 'reddit-templates.js', 'ranked-layouts.js', 'template-gallery.js', 'template-layouts.js', 'transport.js', 'ui.js',
 ]);
 
 let lastEventId = null;

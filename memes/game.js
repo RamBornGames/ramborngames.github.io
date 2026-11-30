@@ -1,6 +1,6 @@
-import { captionLimit } from './template-layouts.js?v=5';
+import { captionLimit } from './template-layouts.js?v=7';
 import { avatar, esc, icon } from './ui.js';
-import { memeCard, downloadMeme, paintMeme, paintMemeCards, reportTemplate, captionFields, captionValues } from './meme-card.js?v=5';
+import { memeCard, downloadMeme, paintMeme, paintMemeCards, reportTemplate, captionFields, captionValues } from './meme-card.js?v=7';
 
 export const modes = {
   classic: { name: 'Normal', detail: 'Caption random templates and vote for points.' },
@@ -268,7 +268,7 @@ export function createGameView({ root, action, toast, copyInvite, onExit, openLi
     try {
       const stored = JSON.parse(sessionStorage.getItem(key));
       if (Array.isArray(stored))
-        memoryDraft = stored.slice(0, 4).map((line) => Array.from(String(line)).slice(0, captionLimit).join(''));
+        memoryDraft = stored.map((line) => Array.from(String(line)).slice(0, captionLimit).join(''));
     } catch {}
   }
 

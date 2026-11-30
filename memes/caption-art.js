@@ -1,3 +1,10 @@
+import { artWidth, artHeight } from './template-layouts.js?v=7';
+
+// Caption positions use an 800px-wide drawing surface. Archived layouts used a 4:3 crop.
+export const captionArtHeight = (template) => template.width && template.height
+  ? Math.round(artWidth * template.height / template.width)
+  : artHeight;
+
 const graphemes = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const characters = (text) => graphemes ? Array.from(graphemes.segment(text), ({ segment }) => segment) : Array.from(text);
 
@@ -32,17 +39,18 @@ export function wrapCaption(ctx, text, width, breakWords = true) {
 }
 
 function fit(ctx, value, box) {
-  const width = box.width - 16;
-  const height = box.height - 12;
-  const smallest = 24;
+  const width = Math.max(1, box.width - Math.min(16, box.width * 0.2));
+  const height = Math.max(1, box.height - Math.min(12, box.height * 0.2));
+  const start = Math.max(1, Math.floor(box.size));
+  const smallest = Math.max(1, Math.min(24, start, Math.floor(height / 1.18)));
   let rows, lineHeight;
-  for (let size = box.size; size >= smallest; size -= 1) {
+  for (let size = start; size >= smallest; size -= 1) {
     ctx.font = `${box.weight} ${size}px ${box.face}`;
     lineHeight = Math.ceil(size * 1.18);
     rows = wrapCaption(ctx, value, width, size === smallest);
     if (lineHeight * rows.length <= height && rows.every((row) => ctx.measureText(row).width <= width)) return { rows, lineHeight, width, shortened: false };
   }
-  rows = rows.slice(0, Math.floor(height / lineHeight));
+  rows = rows.slice(0, Math.max(1, Math.floor(height / lineHeight)));
   let ending = characters(rows.at(-1).trimEnd());
   while (ending.length && ctx.measureText(ending.join('') + '…').width > width) ending.pop();
   rows[rows.length - 1] = ending.join('') + '…';

@@ -1,14 +1,19 @@
-import { activeTemplates, templateById } from './catalog.js?v=6';
-import { captionLimit } from './template-layouts.js?v=5';
-import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate } from './meme-card.js?v=5';
+import { activeTemplates, templateById } from './catalog.js?v=7';
+import { captionLimit } from './template-layouts.js?v=7';
+import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate, templateSourceLink } from './meme-card.js?v=7';
 import { esc } from './ui.js';
 
+const mediaKind = (entry) => entry.gifRank || entry.kind === 'gif' || entry.src.endsWith('.gif') ? 'GIF'
+  : entry.src.endsWith('.mp4') ? 'Video' : 'Still';
 const filters = {
   all: ['All templates', () => true],
-  stills: ['Still images', (entry) => !entry.poster],
-  gifs: ['GIFs', (entry) => entry.src.endsWith('.gif')],
-  video: ['Video loops', (entry) => entry.src.endsWith('.mp4')],
+  stills: ['Still images', (entry) => mediaKind(entry) === 'Still'],
+  gifs: ['GIFs', (entry) => mediaKind(entry) === 'GIF'],
+  video: ['Video loops', (entry) => mediaKind(entry) === 'Video'],
+  imgflip: ['Imgflip', (entry) => entry.source.startsWith('https://imgflip.com/')],
+  reddit: ['Reddit', (entry) => /^https:\/\/(?:www\.)?reddit\.com\//.test(entry.source)],
 };
+const availableFilters = Object.entries(filters).filter(([, [, matches]]) => activeTemplates.some(matches));
 const pageSize = 18;
 const searchable = (value) => value.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ');
 const searchText = new Map(activeTemplates.map((entry) => [entry.id,
@@ -30,10 +35,10 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
       : matches.length === 1 ? '1 template' : matches.length ? `${matches.length} templates` : 'No templates found.';
     list.innerHTML = matches.slice(start, start + pageSize).map((entry) => `
       <article class="ms-entry">
-        <img class="ms-template-thumb" src="${esc(entry.poster || entry.src)}" alt="${esc(entry.alt || entry.title)}"
+        <img class="ms-template-thumb" src="${esc(entry.thumbnail || entry.poster || entry.src)}" alt="${esc(entry.alt || entry.title)}"
           width="400" height="300" loading="lazy" decoding="async">
         <h3>${esc(entry.title)}</h3>
-        <small>${entry.src.endsWith('.gif') ? 'GIF' : entry.poster ? 'Video' : 'Still'} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'}</small>
+        <small>${mediaKind(entry)} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'} ${templateSourceLink(entry)}</small>
         <button class="btn" type="button" data-try-template="${esc(entry.id)}"
           aria-label="Try ${esc(entry.title)}">Try template</button>
       </article>`).join('');
@@ -48,7 +53,7 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
     openPanel('Template gallery', `<div class="ms-template-gallery">
       <div class="ms-template-filters">
         <label>Search templates<input type="search" data-template-search autocomplete="off"></label>
-        <label>Filter<select data-template-filter>${Object.entries(filters).map(([id, [name]]) =>
+        <label>Filter<select data-template-filter>${availableFilters.map(([id, [name]]) =>
           `<option value="${id}">${name}</option>`).join('')}</select></label>
       </div>
       <p class="ms-template-count" data-template-count role="status"></p>

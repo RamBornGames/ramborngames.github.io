@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://ramseyfireborngames.com; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://i.imgflip.com https://i.redd.it https://ramseyfireborngames.com; img-src 'self' https://ramseyfireborngames.com https://i.imgflip.com https://i.redd.it data: blob:; media-src 'self' https://ramseyfireborngames.com https://i.imgflip.com https://i.redd.it blob:; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -16,8 +16,8 @@
     <title>Meme Social · Ramsey Fireborn Games</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="font" href="./fonts/barlow-900-italic.ttf" type="font/ttf" crossorigin />
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./game.css?v=5" />
+    <link rel="stylesheet" href="./style.css?v=7" />
+    <link rel="stylesheet" href="./game.css?v=7" />
     <link rel="stylesheet" href="./account.css" />
   </head>
   <body>
@@ -56,16 +56,15 @@
               ><span><i data-icon="globe"></i> Free to play</span>
             </div>
           </div>
-          <div
-            class="collage"
-            role="img"
-            aria-label="Two photo cards. A Shiba Inu in sunglasses is captioned Me pretending I have a plan."
-          >
-            <div class="back-photo"><img src="./assets/nosey.webp" alt="" /></div>
-            <div class="meme-photo">
-              <div class="dog-photo"></div>
+          <div class="collage">
+            <a class="back-photo" href="https://imgflip.com/memetemplate/Distracted-Boyfriend" target="_blank" rel="noopener noreferrer">
+              <img src="https://i.imgflip.com/1ur9b0.jpg" alt="View the Distracted Boyfriend template on Imgflip" />
+            </a>
+            <a class="meme-photo" href="https://imgflip.com/memetemplate/Disaster-Girl" target="_blank" rel="noopener noreferrer"
+              aria-label="Disaster Girl, captioned “Me pretending I have a plan.” View the original on Imgflip.">
+              <div class="featured-photo"></div>
               <span>me pretending i have a plan</span>
-            </div>
+            </a>
             <span class="tape" aria-hidden="true"></span>
             <span class="laugh-sticker" aria-hidden="true">LOL!</span>
             <svg class="hero-spark" viewBox="0 0 60 60" aria-hidden="true">
@@ -157,7 +156,7 @@
     <dialog id="account-dialog"></dialog>
     <div id="toasts" aria-live="polite" aria-atomic="false"></div>
     <noscript>Meme Social needs JavaScript to join rooms and keep players in sync.</noscript>
-    <script type="module" src="./diagnostics.js"></script>
-    <script type="module" src="./app.js?v=6"></script>
+    <script type="module" src="./diagnostics.js?v=7"></script>
+    <script type="module" src="./app.js?v=7"></script>
   </body>
 </html>

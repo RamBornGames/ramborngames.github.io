@@ -1,3 +1,5 @@
+import { rankedBoxes } from './ranked-layouts.js';
+
 // Coordinates describe a centered 800 × 600 crop. Rotation is clockwise about the box center.
 export const artWidth = 800;
 export const artHeight = 600;
@@ -193,4 +195,4 @@ export const templateLayouts = {
 };
 
 const legacyBoxes = [{ label: 'Top caption' }, { label: 'Bottom caption' }];
-export const captionBoxes = (templateId) => templateLayouts[templateId]?.boxes ?? legacyBoxes;
+export const captionBoxes = (templateId) => rankedBoxes[templateId] ?? templateLayouts[templateId]?.boxes ?? legacyBoxes;

@@ -1,7 +1,7 @@
-import { templateReportLink } from './meme-card.js?v=3';
+import { templateReportLink } from './meme-card.js?v=7';
 import { feedbackTopics } from './feedback-catalog.js';
 import { adjustmentProperties, adjustmentTargets, applyAdjustments, describeAdjustment } from './feedback-adjustments.js';
-import { lastDiagnosticId } from './diagnostics.js';
+import { lastDiagnosticId } from './diagnostics.js?v=7';
 import { isPages, studioOrigin } from './transport.js';
 import { esc } from './ui.js';
 

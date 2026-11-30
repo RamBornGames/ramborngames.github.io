@@ -1,4 +1,4 @@
-import { templates } from './catalog.js?v=5';
+import { templates } from './catalog.js?v=7';
 import { apiFetch, isPages, studioOrigin } from './transport.js';
 
 const base = '/memes/api/profile';
@@ -49,7 +49,7 @@ const notes = {
     ],
     [
       'What happens in a round?',
-      'Write a top caption, bottom caption, or both before the timer expires. Everyone rates the anonymous entries. Choose one Buddy during voting to share in that entry’s success or loss.',
+      'Fill any of the caption boxes on your template before the timer expires. Everyone rates the anonymous entries. Choose one Buddy during voting to share in that entry’s success or loss.',
     ],
     [
       'Which mode should we pick?',
@@ -94,6 +94,10 @@ const notes = {
       'When a listed provider is used, the game derives a profile identifier from its user ID, then discards the access token. We do not request an email address. A temporary sign-in cookie expires after ten minutes.',
     ],
     [
+      'Template media',
+      'Your browser loads linked templates directly from their media hosts. Those hosts receive normal media requests, including your IP address. Captions and exported files are composed on your device.',
+    ],
+    [
       'Hosting and deletion',
       'GitHub Pages serves the game interface. Cloudflare hosts the game API and the server-hosted version of the interface. These services receive connection data, including IP addresses, when you visit. You can remove your active profile and its game records under Player profile. Players’ saved copies of memes and existing room results are separate.',
     ],
@@ -102,10 +106,6 @@ const notes = {
     [
       'Playing together',
       'Use a nickname and captions you are comfortable sharing with your room. Treat other players respectfully. Keep private information, targeted harassment and unlawful content out of nicknames and captions.',
-    ],
-    [
-      'What you create',
-      'Use material you have the right to share. By submitting a caption, you allow the game to display it to the room and players to save the resulting meme. Your creative work remains yours.',
     ],
     [
       'Coins and badges',
@@ -119,7 +119,7 @@ const notes = {
   news: [
     [
       'Your game, saved',
-      'Open Meme library to revisit recent rounds and keep favorites. New rooms mix PNGs, photos, GIFs and silent film loops. Pick your mode and room visibility before creating a game.',
+      'Open Meme library to revisit recent rounds and keep favorites. New rooms deal ranked meme templates and animations from Imgflip and Reddit. Pick your mode and room visibility before creating a game.',
     ],
     [
       'Meme Social opens its doors',
@@ -226,6 +226,12 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {}, o
       );
       const groups = new Map();
       for (const template of templates) {
+        if (!template.retired) {
+          const group = template.id.startsWith('imgflip-') ? 'Ranked Imgflip templates' : 'Reddit template posts';
+          if (!groups.has(group)) groups.set(group, new Map());
+          groups.get(group).set(template.source, template.title + ' — ' + template.author);
+          continue;
+        }
         const pexels = template.source.startsWith('https://www.pexels.com/');
         const group = template.studioArt ? 'Original studio artwork'
           : pexels ? 'Template photography' : template.poster ? 'Film excerpts' : 'Public-domain art and photography';
@@ -235,7 +241,8 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {}, o
       for (const [title, sources] of groups) {
         const section = el('details');
         const list = el('ul', undefined, 'acct-credits');
-        section.append(el('summary', title), list);
+        const archived = !['Ranked Imgflip templates', 'Reddit template posts'].includes(title);
+        section.append(el('summary', archived ? 'Archived · ' + title : title), list);
         for (const [source, credit] of sources) {
           const row = el('li');
           row.append(link(credit, source));
@@ -245,7 +252,7 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {}, o
           section.append(link('Pexels photo license', 'https://www.pexels.com/license/'));
         if (title === 'Film excerpts') {
           section.append(
-            el('p', 'The clips were trimmed, resized and muted for play. The historical films are in the U.S. public domain.'),
+            el('p', 'The clips were trimmed, resized and muted for play.'),
             link('Blender films · Creative Commons Attribution 3.0', 'https://creativecommons.org/licenses/by/3.0/'),
           );
         }

@@ -482,6 +482,14 @@
   object-fit: cover;
   object-position: center;
 }
+.ms-meme-native {
+  width: min(100%, 440px, max(200px, calc(55svh * var(--ms-media-ratio))));
+}
+.ms-meme-native img,
+.ms-meme-native video {
+  aspect-ratio: var(--ms-media-ratio);
+  object-fit: contain;
+}
 .ms-meme [data-line] {
   display: block;
   padding: 0.3em 0.58em;
@@ -768,6 +776,19 @@
 .ms-meme .ms-caption-placeholder {
   opacity: .62;
 }
+.ms-template-source {
+  padding: .35rem .5rem;
+  font: .78rem/1.3 var(--body);
+  text-align: right;
+}
+.ms-template-source a,
+.ms-template-gallery small a {
+  color: #514d55;
+  text-decoration: underline;
+}
+.ms-template-gallery small a {
+  margin-inline-start: .35em;
+}
 .ms-template-report {
   display: block;
   width: fit-content;
@@ -840,7 +861,8 @@
   width: 100%;
   height: auto;
   aspect-ratio: 4/3;
-  object-fit: cover;
+  object-fit: contain;
+  background: #f1eee9;
   border-radius: 5px;
 }
 .ms-template-gallery .ms-entry > small {
