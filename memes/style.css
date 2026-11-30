@@ -761,36 +761,30 @@ dialog::backdrop {
   padding: 8px 11px;
   background: white;
 }
-#feedback-form select,
 #feedback-form textarea {
   color: var(--ink);
   font: inherit;
-}
-#feedback-form textarea {
   resize: vertical;
 }
-.feedback-adjustment {
-  border: 1px solid #b9b3ae;
-  border-radius: 7px;
-  padding: 8px 10px 10px;
-  display: grid;
-  gap: 8px;
-  min-width: 0;
+.feedback-owner {
+  border-top: 1px solid #d9d4cb;
+  padding-top: 10px;
 }
-.feedback-adjustment legend {
-  padding-inline: 4px;
+.feedback-owner summary {
+  cursor: pointer;
   font-weight: 700;
 }
-.feedback-adjustment select {
+.feedback-owner[open] label,
+.feedback-owner .btn {
   display: block;
-  margin-top: 3px;
+  margin-top: 10px;
 }
 #feedback-form .feedback-incident {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-#feedback-form .feedback-incident[hidden] {
+#feedback-form [hidden] {
   display: none;
 }
 #feedback-form .feedback-incident input {

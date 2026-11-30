@@ -2,7 +2,8 @@
 export const feedbackTopics = [
   {
     id: 'game-bug',
-    label: 'Something broke',
+    label: 'Bug report',
+    deskTag: 'bug_report',
     reply: 'Your bug report is queued for support. Keep the receipt if you contact the studio.',
   },
   {
@@ -22,8 +23,9 @@ export const feedbackTopics = [
   },
   {
     id: 'suggestion',
-    label: 'Suggest a change',
-    reply: 'Your suggestion is queued for the studio. Matching requests for a supported interface change can publish an update. Keep the receipt if you want to follow up.',
+    label: 'Other feedback',
+    deskTag: 'other_feedback',
+    reply: 'Your feedback is queued for the studio. Keep your receipt if you want to follow up.',
   },
   {
     id: 'join-help',

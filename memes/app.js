@@ -5,7 +5,7 @@ import { catalogVersion } from './catalog.js?v=7';
 import { keepRecap, recapCursor, setupLibrary } from './library.js?v=7';
 import { setupTemplateGallery } from './template-gallery.js?v=7';
 import { setupAccount } from './account.js?v=7';
-import { setupFeedback } from './feedback.js?v=8';
+import { setupFeedback } from './feedback.js?v=9';
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $('#panel');
