@@ -2,6 +2,7 @@ import { activeTemplates, templateById } from './catalog.js?v=10';
 import { captionLimit } from './template-layouts.js?v=7';
 import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate, templateSourceLink } from './meme-card.js?v=10';
 import { esc } from './ui.js';
+import { galleryOptions } from './template-gallery-options.js';
 
 const mediaKind = (entry) => entry.gifRank || entry.kind === 'gif' || entry.src.endsWith('.gif') ? 'GIF'
   : entry.src.endsWith('.mp4') ? 'Video' : 'Still';
@@ -14,18 +15,20 @@ const filters = {
   reddit: ['Reddit', (entry) => /^https:\/\/(?:www\.)?reddit\.com\//.test(entry.source)],
 };
 const availableFilters = Object.entries(filters).filter(([, [, matches]]) => activeTemplates.some(matches));
-const pageSize = 18;
 const searchable = (value) => value.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ');
 const searchText = new Map(activeTemplates.map((entry) => [entry.id,
   searchable([entry.id, entry.title, entry.alt, entry.author].filter(Boolean).join(' '))]));
 
 export function setupTemplateGallery({ panel, openPanel, notify }) {
-  let filter, query, page;
+  let filter, query, page, selectedPart;
+  const { pageSize, order } = galleryOptions;
+  const orderedTemplates = order === 'catalog' ? activeTemplates : [...activeTemplates].sort((a, b) =>
+    (order === 'title-descending' ? -1 : 1) * a.title.localeCompare(b.title, 'en', { numeric: true }));
 
   function drawList() {
     const list = panel.querySelector('[data-template-list]');
     const words = searchable(query).trim().split(' ').filter(Boolean);
-    const matches = activeTemplates.filter((entry) =>
+    const matches = orderedTemplates.filter((entry) =>
       filters[filter][1](entry) && words.every((word) => searchText.get(entry.id).includes(word)));
     const start = page * pageSize;
     const count = panel.querySelector('[data-template-count]');
@@ -33,15 +36,7 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
     count.textContent = matches.length > pageSize
       ? `${start + 1}–${end} of ${matches.length} templates`
       : matches.length === 1 ? '1 template' : matches.length ? `${matches.length} templates` : 'No templates found.';
-    list.innerHTML = matches.slice(start, start + pageSize).map((entry) => `
-      <article class="ms-entry">
-        <img class="ms-template-thumb" src="${esc(entry.thumbnail || entry.poster || entry.src)}" alt="${esc(entry.alt || entry.title)}"
-          width="400" height="300" loading="lazy" decoding="async">
-        <h3>${templateSourceLink(entry, true)}</h3>
-        <small>${mediaKind(entry)} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'}</small>
-        <button class="btn" type="button" data-try-template="${esc(entry.id)}"
-          aria-label="Try ${esc(entry.title)}">Try template</button>
-      </article>`).join('');
+    list.innerHTML = matches.slice(start, start + pageSize).map((entry) => galleryCard(entry, galleryOptions)).join('');
     const previous = panel.querySelector('[data-template-page="-1"]');
     const next = panel.querySelector('[data-template-page="1"]');
     previous.disabled = page === 0;
@@ -78,11 +73,14 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
       drawList();
     };
     drawList();
-    if (returnTo) panel.querySelector(`[data-try-template="${CSS.escape(returnTo)}"]`)?.focus();
+    if (returnTo) {
+      const controls = [...panel.querySelectorAll(`[data-try-template="${CSS.escape(returnTo)}"]`)];
+      (controls.find((control) => control.dataset.galleryPart === selectedPart) ?? controls[0])?.focus();
+    }
   }
 
   function open() {
-    filter = 'all';
+    filter = availableFilters.some(([key]) => key === galleryOptions.initialFilter) ? galleryOptions.initialFilter : 'all';
     query = '';
     page = 0;
     browse();
@@ -136,9 +134,31 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
       count.focus();
     } else {
       const template = templateById.get(control.dataset.tryTemplate);
-      if (template && !template.retired) tryTemplate(template);
+      if (template && !template.retired) {
+        selectedPart = control.dataset.galleryPart;
+        tryTemplate(template);
+      }
     }
   });
 
   return { open };
+}
+
+export function galleryCard(entry, options) {
+  const id = esc(entry.id);
+  const title = esc(entry.title);
+  const select = (part, content) => `<button type="button" class="ms-gallery-select"
+    data-gallery-part="${part}" data-try-template="${id}" aria-label="Try ${title}">${content}</button>`;
+  const image = `<img class="ms-template-thumb" src="${esc(entry.thumbnail || entry.poster || entry.src)}"
+    alt="${esc(entry.alt || entry.title)}" width="400" height="300" loading="lazy" decoding="async">`;
+  const heading = options.titleAction === 'try-template' ? select('title', title)
+    : options.titleAction === 'source' ? templateSourceLink(entry, true) : title;
+  const credit = options.titleAction === 'source' ? '' : templateSourceLink(entry);
+  return `<article class="ms-entry">
+    ${options.thumbnailAction === 'try-template' ? select('thumbnail', image) : image}
+    <h3>${heading}</h3>
+    <small>${mediaKind(entry)} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'}${credit ? ' · ' + credit : ''}</small>
+    <button class="btn" type="button" data-gallery-part="button" data-try-template="${id}"
+      aria-label="Try ${title}">Try template</button>
+  </article>`;
 }

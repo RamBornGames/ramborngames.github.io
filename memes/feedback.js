@@ -123,7 +123,7 @@ export function setupFeedback({ panel, openPanel }) {
       ${status.ownerEnabled && status.allowText ? `<details class="feedback-owner"><summary>Studio owner</summary>
         <label for="owner-passphrase">Owner passphrase</label>
         <input type="password" id="owner-passphrase" name="ownerPassphrase" maxlength="128" autocomplete="off" spellcheck="false">
-        ${live ? '<p class="panel-note">A verified change will go live on both game sites. Changes outside the live release rules stay private.</p>' : ''}
+        ${live ? '<p class="panel-note">Submitting with your passphrase authorizes a verified change on both game sites. To undo the latest owner patch, write “Roll back the most recent patch” in Your feedback.</p>' : ''}
         <button class="btn" type="submit" name="queueBuild">${ownerAction}</button>
       </details>` : ''}</form>`);
     const form = panel.querySelector('#feedback-form');
@@ -143,20 +143,14 @@ export function setupFeedback({ panel, openPanel }) {
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (sending) return;
-      const ownerIntent = Boolean(queueBuild && event.submitter === queueBuild);
       const passphrase = ownerPassphrase?.value || '';
+      const ownerIntent = Boolean(queueBuild && (event.submitter === queueBuild || passphrase.length > 0));
       const error = panel.querySelector('.panel-error');
       const payload = { provider: 'zendesk', category: bug.checked ? 'game-bug' : 'suggestion', context };
       if (message) payload.message = message.value.trim();
       if (message && !payload.message) {
         error.textContent = 'Write a message before sending.';
         message.focus();
-        return;
-      }
-      if (!ownerIntent && passphrase) {
-        error.textContent = `Choose ${ownerAction} for an owner request, or clear the passphrase to send feedback.`;
-        form.querySelector('.feedback-owner').open = true;
-        queueBuild.focus();
         return;
       }
       if (ownerIntent && !passphrase) {
@@ -184,10 +178,18 @@ export function setupFeedback({ panel, openPanel }) {
           ? await feedbackApi('/owner/submit', { intent: live ? 'publish' : 'implement', report, passphrase })
           : await feedbackApi('', report);
         if (result.received !== true || result.receipt !== attempt.id) throw new Error('Receipt unavailable. Retry to confirm your report.');
-        if (ownerIntent && (result.ownerJob !== attempt.id || (live && result.intent !== 'publish'))) throw new Error('Owner job unavailable. Retry to confirm your request.');
-        acknowledgement = { receipt: result.receipt, reply: ownerIntent
-          ? (live ? 'Your request is queued to build, test and publish on both game sites. Keep this receipt to check its status.' : 'Your request is queued for a private build. Its support ticket uses the same receipt.')
-          : feedbackTopics.find((topic) => topic.id === payload.category).reply };
+        if (ownerIntent && (result.ownerJob !== attempt.id || (live && !['publish', 'rollback'].includes(result.intent))))
+          throw new Error('Owner job unavailable. Retry to confirm your request.');
+        let reply = feedbackTopics.find((topic) => topic.id === payload.category).reply;
+        if (ownerIntent) {
+          if (result.intent === 'rollback') {
+            reply = 'Rollback queued for owner release ' + result.targetJobId + '. Both game sites will be checked after restoration.';
+          } else {
+            reply = live ? 'Your change is queued for both game sites. The studio Mac will open its Codex chat when work starts.'
+              : 'Your request is queued for a private build. Its support ticket uses the same receipt.';
+          }
+        }
+        acknowledgement = { receipt: result.receipt, reply };
         draft.message = '';
         draft.bug = Boolean(template);
         if (ownerPassphrase) ownerPassphrase.value = '';

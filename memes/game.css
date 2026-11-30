@@ -795,6 +795,18 @@
   color: inherit;
   text-underline-offset: .15em;
 }
+.ms-gallery-select {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+.ms-gallery-select[data-gallery-part="thumbnail"] {
+  display: block;
+  width: 100%;
+}
 .ms-template-report {
   display: block;
   width: fit-content;
