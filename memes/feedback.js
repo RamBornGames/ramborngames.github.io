@@ -107,6 +107,8 @@ export function setupFeedback({ panel, openPanel }) {
     }
     if (acknowledgement) return receipt();
     const eventId = lastDiagnosticId(context?.session);
+    const live = status.ownerPublishEnabled === true;
+    const ownerAction = live ? 'Build and publish live' : 'Queue private build';
     openPanel('Player feedback', `<form id="feedback-form" class="panel-form">
       ${status.allowText ? `<label for="feedback-message">Your feedback</label>
       <textarea id="feedback-message" name="message" rows="4" maxlength="500" required aria-describedby="feedback-hint"></textarea>
@@ -121,7 +123,8 @@ export function setupFeedback({ panel, openPanel }) {
       ${status.ownerEnabled && status.allowText ? `<details class="feedback-owner"><summary>Studio owner</summary>
         <label for="owner-passphrase">Owner passphrase</label>
         <input type="password" id="owner-passphrase" name="ownerPassphrase" maxlength="128" autocomplete="off" spellcheck="false">
-        <button class="btn" type="submit" name="queueBuild">Queue private build</button>
+        ${live ? '<p class="panel-note">A verified change will go live on both game sites. Changes outside the live release rules stay private.</p>' : ''}
+        <button class="btn" type="submit" name="queueBuild">${ownerAction}</button>
       </details>` : ''}</form>`);
     const form = panel.querySelector('#feedback-form');
     const { bug, message, attach, ownerPassphrase, queueBuild } = form.elements;
@@ -151,13 +154,13 @@ export function setupFeedback({ panel, openPanel }) {
         return;
       }
       if (!ownerIntent && passphrase) {
-        error.textContent = 'Choose Queue private build for an owner request, or clear the passphrase to send feedback.';
+        error.textContent = `Choose ${ownerAction} for an owner request, or clear the passphrase to send feedback.`;
         form.querySelector('.feedback-owner').open = true;
         queueBuild.focus();
         return;
       }
       if (ownerIntent && !passphrase) {
-        error.textContent = 'Enter the owner passphrase to queue a private build.';
+        error.textContent = 'Enter the owner passphrase to submit this request.';
         ownerPassphrase.focus();
         return;
       }
@@ -168,7 +171,7 @@ export function setupFeedback({ panel, openPanel }) {
       }
       if (bug.checked && attach?.checked && eventId && eventId === lastDiagnosticId(context?.session)) payload.eventId = eventId;
       if (bug.checked && template) payload.template = {id: template.id, area: template.area};
-      const signature = JSON.stringify([ownerIntent, payload]);
+      const signature = JSON.stringify([ownerIntent && (live ? 'publish' : 'implement'), payload]);
       if (attempt?.signature !== signature) attempt = { id: crypto.randomUUID(), signature, draft, context };
       const controls = Array.from(form.elements);
       controls.forEach((control) => { control.disabled = true; });
@@ -178,12 +181,12 @@ export function setupFeedback({ panel, openPanel }) {
       try {
         const report = { ...payload, attemptId: attempt.id };
         const result = ownerIntent
-          ? await feedbackApi('/owner/submit', { intent: 'implement', report, passphrase })
+          ? await feedbackApi('/owner/submit', { intent: live ? 'publish' : 'implement', report, passphrase })
           : await feedbackApi('', report);
         if (result.received !== true || result.receipt !== attempt.id) throw new Error('Receipt unavailable. Retry to confirm your report.');
-        if (ownerIntent && result.ownerJob !== attempt.id) throw new Error('Owner job unavailable. Retry to confirm your request.');
+        if (ownerIntent && (result.ownerJob !== attempt.id || (live && result.intent !== 'publish'))) throw new Error('Owner job unavailable. Retry to confirm your request.');
         acknowledgement = { receipt: result.receipt, reply: ownerIntent
-          ? 'Your request is queued for a private build. Its support ticket uses the same receipt.'
+          ? (live ? 'Your request is queued to build, test and publish on both game sites. Keep this receipt to check its status.' : 'Your request is queued for a private build. Its support ticket uses the same receipt.')
           : feedbackTopics.find((topic) => topic.id === payload.category).reply };
         draft.message = '';
         draft.bug = Boolean(template);

@@ -5,7 +5,7 @@ import { catalogVersion } from './catalog.js?v=10';
 import { keepRecap, recapCursor, setupLibrary } from './library.js?v=10';
 import { setupTemplateGallery } from './template-gallery.js?v=10';
 import { setupAccount } from './account.js?v=10';
-import { setupFeedback } from './feedback.js?v=10';
+import { setupFeedback } from './feedback.js?v=11';
 import { loadReportRelease, setReportApp, setReportRoom, startReportAction } from './report-context.js';
 
 const $ = (selector) => document.querySelector(selector);
