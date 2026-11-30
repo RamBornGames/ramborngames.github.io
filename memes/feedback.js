@@ -7,10 +7,17 @@ import { esc } from './ui.js';
 
 // Reports work for guests. Use a separate transport so a signed-in player's
 // cookies, room invite and profile-session header never travel with a report.
-async function feedbackApi(path = '', payload) {
+const deviceKey = 'meme-social:owner-device:v1';
+let tabDevice = '';
+function ownerDevice() {
+  try { return tabDevice || localStorage.getItem(deviceKey) || ''; }
+  catch { return tabDevice; }
+}
+
+async function feedbackApi(path = '', payload, bearer) {
   const response = await fetch((isPages ? studioOrigin : '') + '/memes/api/feedback' + path, {
     method: payload ? 'POST' : 'GET',
-    ...(payload && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
+    ...(payload && { headers: { 'Content-Type': 'application/json', ...(bearer && { Authorization: 'Bearer ' + bearer }) }, body: JSON.stringify(payload) }),
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
     redirect: 'error',
@@ -113,8 +120,50 @@ export function setupFeedback({ panel, openPanel }) {
       ${status.allowText ? '<label for="feedback-message">Details (optional)</label><textarea id="feedback-message" name="message" rows="4" maxlength="500" aria-describedby="feedback-hint"></textarea><p class="panel-note" id="suggestion-hint" hidden>Requests such as “Please make the chat text bigger” can change the game automatically when other players ask for the same thing.</p>' : ''}
       ${eventId ? '<label class="feedback-incident"><input type="checkbox" name="attach"> Include the reference for my recent game error</label>' : ''}
       <p class="panel-note" id="feedback-hint">Your report goes to the studio’s Zendesk inbox. Leave out links, contact details and recovery keys.</p>
+      ${status.ownerEnabled && status.allowText ? `<details class="feedback-owner"><summary>Studio owner</summary>
+        <label for="owner-passphrase">Owner passphrase</label><input type="password" id="owner-passphrase" name="ownerPassphrase" maxlength="128" autocomplete="off">
+        <label for="owner-pairing">One-time pairing code${ownerDevice() ? ' (only to replace this device)' : ' (first use)'}</label>
+        <input type="password" id="owner-pairing" name="ownerPairing" maxlength="64" autocomplete="off" spellcheck="false">
+        <button class="btn" type="button" name="pairOwner">Pair this browser</button>
+        <span data-owner-pair-state role="status"></span>
+        <label class="feedback-incident"><input type="checkbox" name="ownerIntent"> Queue my request for a production build</label>
+      </details>` : ''}
       <button class="btn lime" type="submit">Send feedback</button></form>`);
     const form = panel.querySelector('#feedback-form');
+    let pairing = false;
+    async function pairBrowser(pairingCode, passphrase) {
+      const paired = await feedbackApi('/owner/pair', { pairingCode, passphrase });
+      if (typeof paired.deviceToken !== 'string' || !/^[a-f0-9]{64}$/.test(paired.deviceToken))
+        throw new Error('Pairing could not be confirmed.');
+      tabDevice = paired.deviceToken;
+      let note = 'This browser is paired.';
+      try { localStorage.setItem(deviceKey, tabDevice); } catch { note = 'Paired for this page session.'; }
+      form.elements.ownerPairing.value = '';
+      form.querySelector('label[for=owner-pairing]').textContent = 'One-time pairing code (only to replace this device)';
+      form.querySelector('[data-owner-pair-state]').textContent = note;
+    }
+    if (form.elements.pairOwner) form.elements.pairOwner.onclick = async () => {
+      if (sending || pairing) return;
+      const error = panel.querySelector('.panel-error');
+      const passphrase = form.elements.ownerPassphrase.value;
+      const code = form.elements.ownerPairing.value.trim();
+      if (!passphrase || !/^[0-9a-f]{64}$/.test(code)) {
+        error.textContent = 'Enter the owner passphrase and the one-time pairing code.';
+        return;
+      }
+      error.textContent = '';
+      pairing = true;
+      form.elements.pairOwner.disabled = true;
+      try {
+        await pairBrowser(code, passphrase);
+        form.elements.ownerPassphrase.value = '';
+      } catch (failure) {
+        error.textContent = failure.name === 'Error' ? failure.message : 'Connection interrupted. Retry pairing.';
+      } finally {
+        pairing = false;
+        form.elements.pairOwner.disabled = false;
+      }
+    };
     form.elements.category.value = draft.category;
     if (form.elements.message) form.elements.message.value = draft.message;
     const { area, setting, size } = form.elements;
@@ -145,24 +194,42 @@ export function setupFeedback({ panel, openPanel }) {
     else form.elements.category.focus();
     form.onsubmit = async (event) => {
       event.preventDefault();
-      if (sending) return;
+      if (sending || pairing) return;
       remember();
       const payload = { provider: 'zendesk', category: draft.category, message: draft.message.trim() };
       if (payload.category === 'game-bug' && form.elements.attach?.checked && eventId) payload.eventId = eventId;
       if (payload.category === 'game-bug' && template) payload.template = template;
       if (payload.category === 'adjust-interface') payload.adjustment = adjustment;
-      const signature = JSON.stringify(payload);
+      const ownerIntent = form.elements.ownerIntent?.checked === true;
+      const ownerPassphrase = form.elements.ownerPassphrase?.value || '';
+      const pairingCode = form.elements.ownerPairing?.value.trim() || '';
+      const error = panel.querySelector('.panel-error');
+      if (!ownerIntent && (ownerPassphrase || pairingCode)) {
+        error.textContent = 'Select the owner request checkbox to queue a production build.';
+        return;
+      }
+      if (ownerIntent && (!ownerPassphrase || !(pairingCode || ownerDevice()) || !payload.message)) {
+        error.textContent = 'Enter the change, your owner passphrase and, on first use, a pairing code.';
+        return;
+      }
+      const signature = JSON.stringify([ownerIntent, payload]);
       if (attempt?.signature !== signature) attempt = { id: crypto.randomUUID(), signature };
       const controls = Array.from(form.elements);
       controls.forEach((control) => { control.disabled = true; });
       form.setAttribute('aria-busy', 'true');
-      const error = panel.querySelector('.panel-error');
       error.textContent = '';
       sending = true;
       try {
-        const result = await feedbackApi('', { ...payload, attemptId: attempt.id });
+        if (ownerIntent && pairingCode) await pairBrowser(pairingCode, ownerPassphrase);
+        const report = { ...payload, attemptId: attempt.id };
+        const result = ownerIntent
+          ? await feedbackApi('/owner/submit', {intent:'implement',report,passphrase:ownerPassphrase},ownerDevice())
+          : await feedbackApi('', report);
         if (result.received !== true || result.receipt !== attempt.id) throw new Error('Receipt unavailable. Retry to confirm your report.');
-        acknowledgement = { receipt: result.receipt, reply: feedbackTopics.find((topic) => topic.id === payload.category).reply, adjustment: payload.adjustment };
+        if (ownerIntent && result.ownerJob !== attempt.id) throw new Error('Owner job unavailable. Retry to confirm your request.');
+        acknowledgement = { receipt: result.receipt, reply: ownerIntent
+          ? 'Your request is queued for a production build. Its support ticket uses the same receipt.'
+          : feedbackTopics.find((topic) => topic.id === payload.category).reply, adjustment: payload.adjustment };
         draft = { category: 'game-bug', message: '' };
         attempt = null;
         if (panel.open && panel.querySelector('#feedback-form, [data-feedback-pending]')) receipt();
