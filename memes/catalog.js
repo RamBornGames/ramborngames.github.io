@@ -1,5 +1,5 @@
-import { imgflipTemplates } from './imgflip-templates.js';
-import { redditTemplates } from './reddit-templates.js';
+import { imgflipTemplates } from './imgflip-templates.js?v=10';
+import { redditTemplates } from './reddit-templates.js?v=10';
 import { rankedBoxes } from './ranked-layouts.js';
 import { templateLayouts } from './template-layouts.js?v=7';
 import { reactions } from './reactions.js';
@@ -88,3 +88,13 @@ export const templates = [...activeTemplates, ...archive.map((entry) => ({
   ...entry, retired: true, lastDealVersion: entry.retired ? 0 : 5,
 }))];
 export const templateById = new Map(templates.map((entry) => [entry.id, entry]));
+
+export function templateDescription(template) {
+  const labels = template.boxes?.map(box => box.label).join(', ') || 'top and bottom';
+  return (template.alt || `${template.poster ? 'Animated' : 'Still'} template with caption positions for ${labels}.`).slice(0, 240);
+}
+
+export function templateReference(id) {
+  const template = templateById.get(id);
+  return template ? `${template.title} (${template.id}) · ${templateDescription(template)}` : 'Unknown template';
+}

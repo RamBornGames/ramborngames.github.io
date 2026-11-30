@@ -1,11 +1,12 @@
 import { apiFetch } from './transport.js';
 import { avatar, avatarIds, esc, icon } from './ui.js';
-import { createGameView, modes, modePicker, roomChoice } from './game.js?v=7';
-import { catalogVersion } from './catalog.js?v=7';
-import { keepRecap, recapCursor, setupLibrary } from './library.js?v=7';
-import { setupTemplateGallery } from './template-gallery.js?v=7';
-import { setupAccount } from './account.js?v=7';
-import { setupFeedback } from './feedback.js?v=9';
+import { createGameView, modes, modePicker, roomChoice } from './game.js?v=10';
+import { catalogVersion } from './catalog.js?v=10';
+import { keepRecap, recapCursor, setupLibrary } from './library.js?v=10';
+import { setupTemplateGallery } from './template-gallery.js?v=10';
+import { setupAccount } from './account.js?v=10';
+import { setupFeedback } from './feedback.js?v=10';
+import { loadReportRelease, setReportApp, setReportRoom, startReportAction } from './report-context.js';
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $('#panel');
@@ -57,6 +58,8 @@ let profileSyncNeeded = false;
 let entryAttempt = null;
 let library;
 
+loadReportRelease();
+
 for (const node of document.querySelectorAll('i[data-icon]')) node.outerHTML = icon(node.dataset.icon);
 function toast(message) {
   const item = document.createElement('div');
@@ -71,6 +74,7 @@ function toast(message) {
   setTimeout(() => item.remove(), 4200);
 }
 function identity() {
+  setReportApp(catalogVersion, Boolean(profile));
   const name = profile?.name || guest.name;
   $('#display-name').textContent = [profile?.badge, name].filter(Boolean).join(' ');
   $('#identity-status').textContent = profile ? profile.tier || 'Club player' : 'Guest player';
@@ -206,6 +210,7 @@ function finishSeat() {
   clearTimeout(pollTimer);
   write('sessionStorage', seatKey, null);
   seat = state = null;
+  setReportRoom(null);
   game?.destroy();
   game = null;
   mutating = false;
@@ -220,6 +225,7 @@ function finishSeat() {
 }
 function draw(next) {
   if (!next) return;
+  setReportRoom(next);
   if (state && state.phase !== next.phase) {
     const messages = {
       countdown: 'The game is starting!',
@@ -285,16 +291,19 @@ async function poll() {
 }
 async function action(body) {
   if (!seat || mutating) throw new Error('An action is already in progress.');
+  const reportOutcome = startReportAction(body.type);
   mutating = true;
   clearTimeout(pollTimer);
   const turn = ++revision;
   try {
     const result = await request('/rooms/' + seat.code + '/action', { token: seat.token, body });
+    reportOutcome('ok');
     if (revision === turn) {
       if (result.left) finishSeat();
       else draw(result.state);
     }
   } catch (error) {
+    reportOutcome('error', error.status);
     if (revision === turn) {
       if ([401, 404].includes(error.status)) handleError(error);
       else toast(error.message);
@@ -347,6 +356,7 @@ async function leave() {
 }
 async function join(path, extra = {}) {
   if (pendingEntry || seat) return;
+  const reportOutcome = startReportAction(path === '/rooms' ? 'createRoom' : path === '/quick' ? 'quickPlay' : 'joinRoom');
   pendingEntry = true;
   const controls = [
     ...document.querySelectorAll(
@@ -371,9 +381,11 @@ async function join(path, extra = {}) {
       playerId,
       state: next,
     } = await request(path, { body: { ...details, attemptId: entryAttempt.id } });
+    reportOutcome('ok');
     entryAttempt = null;
     enter({ code, token, playerId }, next);
   } catch (error) {
+    reportOutcome('error', error.status);
     if (panel.open) panel.querySelector('.panel-error').textContent = error.message;
     else toast(error.message);
   } finally {
@@ -482,11 +494,14 @@ window.addEventListener('online', () => schedule(0));
 
 async function resume(last) {
   if (!last || !roomCode.test(last.code) || !last.token || seat || pendingEntry) return;
+  const reportOutcome = startReportAction('resume');
   pendingEntry = true;
   try {
     const { state: next } = await request('/rooms/' + last.code, { token: last.token });
+    reportOutcome('ok');
     enter(last, next);
   } catch (error) {
+    reportOutcome('error', error.status);
     if ([401, 404].includes(error.status)) {
       write('sessionStorage', seatKey, null);
       syncLocation(null);

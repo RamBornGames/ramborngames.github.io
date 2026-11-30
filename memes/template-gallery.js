@@ -1,6 +1,6 @@
-import { activeTemplates, templateById } from './catalog.js?v=7';
+import { activeTemplates, templateById } from './catalog.js?v=10';
 import { captionLimit } from './template-layouts.js?v=7';
-import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate, templateSourceLink } from './meme-card.js?v=7';
+import { memeCard, paintMeme, captionFields, captionValues, downloadMeme, reportTemplate, templateSourceLink } from './meme-card.js?v=10';
 import { esc } from './ui.js';
 
 const mediaKind = (entry) => entry.gifRank || entry.kind === 'gif' || entry.src.endsWith('.gif') ? 'GIF'
@@ -37,8 +37,8 @@ export function setupTemplateGallery({ panel, openPanel, notify }) {
       <article class="ms-entry">
         <img class="ms-template-thumb" src="${esc(entry.thumbnail || entry.poster || entry.src)}" alt="${esc(entry.alt || entry.title)}"
           width="400" height="300" loading="lazy" decoding="async">
-        <h3>${esc(entry.title)}</h3>
-        <small>${mediaKind(entry)} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'} ${templateSourceLink(entry)}</small>
+        <h3>${templateSourceLink(entry, true)}</h3>
+        <small>${mediaKind(entry)} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'}</small>
         <button class="btn" type="button" data-try-template="${esc(entry.id)}"
           aria-label="Try ${esc(entry.title)}">Try template</button>
       </article>`).join('');

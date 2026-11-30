@@ -1,6 +1,6 @@
 import { captionLimit } from './template-layouts.js?v=7';
 import { avatar, esc, icon } from './ui.js';
-import { memeCard, downloadMeme, paintMeme, paintMemeCards, reportTemplate, captionFields, captionValues } from './meme-card.js?v=7';
+import { memeCard, downloadMeme, paintMeme, paintMemeCards, reportTemplate, captionFields, captionValues } from './meme-card.js?v=10';
 
 export const modes = {
   classic: { name: 'Normal', detail: 'Caption random templates and vote for points.' },

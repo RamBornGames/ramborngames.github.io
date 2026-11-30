@@ -1,24 +1,18 @@
-import { templateById } from './catalog.js?v=7';
+import { templateById, templateReference } from './catalog.js?v=10';
 import { artWidth, captionBoxes, captionLimit } from './template-layouts.js?v=7';
 import { captionArtHeight, drawCaptionBoxes } from './caption-art.js?v=7';
 import { esc } from './ui.js';
 
-export function templateSourceLink(template) {
-  const url = template.source;
-  let label;
-  if (url?.startsWith('https://imgflip.com/')) {
-    label = template.gifRank ? 'Imgflip GIF #' + template.gifRank : 'Imgflip meme #' + template.memeRank;
-  } else if (/^https:\/\/(?:www\.)?reddit\.com\//.test(url)) {
-    label = 'Reddit post #' + template.rank;
-  }
-  if (!label) return '';
-  const link = (href, title) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`;
-  const sources = [link(url, label)];
-  const blank = template.blankSource || template.sourceComment;
-  if (blank && blank !== url) {
-    sources.push(link(blank, blank.startsWith('https://imgflip.com/') ? 'Imgflip original' : 'Original blank'));
-  }
-  return sources.join(' · ');
+export function templateSourceLink(template, showTitle = false) {
+  // For Reddit posts that use an Imgflip-hosted blank, link to that blank.
+  const url = template.blankSource?.startsWith('https://imgflip.com/') ? template.blankSource : template.source;
+  const site = url?.startsWith('https://imgflip.com/') ? 'Imgflip'
+    : /^https:\/\/(?:www\.)?reddit\.com\//.test(url) ? 'Reddit' : '';
+  if (!site) return showTitle ? esc(template.title) : '';
+  const label = esc(`View ${template.title} on ${site} (opens in a new tab)`);
+  const content = showTitle ? esc(template.title) : '<span aria-hidden="true">↗</span>';
+  return `<a class="${showTitle ? 'ms-template-title' : 'ms-source-link'}" href="${esc(url)}" target="_blank"
+    rel="noopener noreferrer" aria-label="${label}" title="${label}">${content}</a>`;
 }
 
 export function memeCard(templateId, lines = [], gallery = false, preview = false) {
@@ -93,20 +87,21 @@ export function paintMemeCards(container) {
 }
 
 export function templateReportLink(templateId, area) {
-  const subject = encodeURIComponent(`Meme Social template layout: ${templateId}`);
-  const body = encodeURIComponent(`Template: ${templateId}\nGame view: ${area}\n\nWhat happened?\n`);
+  const reference = templateReference(templateId);
+  const subject = encodeURIComponent(`Meme Social layout report — ${templateById.get(templateId)?.title || 'Unknown template'}`);
+  const body = encodeURIComponent(`Template: ${reference}\nGame view: ${area}\n\nWhat happened?\n`);
   return `mailto:hello@ramseyfireborngames.com?subject=${subject}&body=${body}`;
 }
 
 export function reportTemplate(templateId, area) {
   return `<a class="ms-template-report" href="${esc(templateReportLink(templateId, area))}"
     data-report-template="${esc(templateId)}" data-template-area="${esc(area)}"
-    aria-label="Report template layout ${esc(templateId)}">Report layout</a>`;
+    aria-label="Report layout for ${esc(templateReference(templateId))}">Report layout</a>`;
 }
 
 export async function downloadMeme(templateId, lines) {
   const template = templateById.get(templateId);
   if (!template) throw new Error('The template is unavailable.');
-  const { openExport } = await import('./export.js?v=7');
+  const { openExport } = await import('./export.js?v=10');
   openExport(template, lines);
 }

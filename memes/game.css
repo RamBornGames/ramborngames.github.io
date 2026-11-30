@@ -777,17 +777,23 @@
   opacity: .62;
 }
 .ms-template-source {
-  padding: .35rem .5rem;
-  font: .78rem/1.3 var(--body);
   text-align: right;
 }
-.ms-template-source a,
-.ms-template-gallery small a {
+.ms-source-link {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   color: #514d55;
-  text-decoration: underline;
+  font: 1rem/1 var(--body);
+  text-decoration: none;
 }
-.ms-template-gallery small a {
-  margin-inline-start: .35em;
+.ms-export-body > .ms-source-link {
+  justify-self: end;
+}
+.ms-template-title {
+  color: inherit;
+  text-underline-offset: .15em;
 }
 .ms-template-report {
   display: block;

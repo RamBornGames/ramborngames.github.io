@@ -1,4 +1,4 @@
-import { templates } from './catalog.js?v=7';
+import { templates } from './catalog.js?v=10';
 import { apiFetch, isPages, studioOrigin } from './transport.js';
 
 const base = '/memes/api/profile';
@@ -75,7 +75,11 @@ const notes = {
   privacy: [
     [
       'Support and error reporting',
-      'If you send feedback, the studio queues the topic and any details you choose to share for Zendesk. Keep personal information out of reports. The game can count matching requests from different networks to release interface updates. When error reporting is enabled, Sentry receives the fault category, game component, code location and release. You can include a recent error reference in a bug report.',
+      'Zendesk receives your feedback with the browser and operating system, approximate screen size, connection and sign-in status, and game version. A report from a room can include its mode, phase, timer, player counts, your role, the current template and the outcome of your last action. A temporary reference connects reports from the same page for up to 30 minutes. Keep personal information out of your message. Matching requests from different networks can lead to interface updates.',
+    ],
+    [
+      'Game errors',
+      'When error reporting is enabled, Sentry receives the error category, game component, code location and release. Browser error reports also include the available game and device details above. You can attach a recent error reference when reporting a bug.',
     ],
     [
       'In a room',
@@ -119,7 +123,7 @@ const notes = {
   news: [
     [
       'Your game, saved',
-      'Open Meme library to revisit recent rounds and keep favorites. New rooms deal ranked meme templates and animations from Imgflip and Reddit. Pick your mode and room visibility before creating a game.',
+      'Open Meme library to revisit recent rounds and keep favorites. New rooms deal meme templates and animations from Imgflip and Reddit. Pick your mode and room visibility before creating a game.',
     ],
     [
       'Meme Social opens its doors',
@@ -227,7 +231,7 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {}, o
       const groups = new Map();
       for (const template of templates) {
         if (!template.retired) {
-          const group = template.id.startsWith('imgflip-') ? 'Ranked Imgflip templates' : 'Reddit template posts';
+          const group = template.id.startsWith('imgflip-') ? 'Imgflip templates' : 'Reddit template posts';
           if (!groups.has(group)) groups.set(group, new Map());
           groups.get(group).set(template.source, template.title + ' — ' + template.author);
           continue;
@@ -241,7 +245,7 @@ export function setupAccount({ dialog, notify = () => {}, onChange = () => {}, o
       for (const [title, sources] of groups) {
         const section = el('details');
         const list = el('ul', undefined, 'acct-credits');
-        const archived = !['Ranked Imgflip templates', 'Reddit template posts'].includes(title);
+        const archived = !['Imgflip templates', 'Reddit template posts'].includes(title);
         section.append(el('summary', archived ? 'Archived · ' + title : title), list);
         for (const [source, credit] of sources) {
           const row = el('li');

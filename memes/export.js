@@ -1,6 +1,6 @@
 import { artWidth } from './template-layouts.js?v=7';
 import { captionArtHeight, drawCaptionBoxes, wrapCaption } from './caption-art.js?v=7';
-import { reportTemplate, templateSourceLink } from './meme-card.js?v=7';
+import { reportTemplate, templateSourceLink } from './meme-card.js?v=10';
 import { isPages, studioOrigin } from './transport.js';
 
 async function loadExportSource(template, role, url, signal, load) {

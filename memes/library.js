@@ -1,4 +1,4 @@
-import { memeCard, downloadMeme, paintMemeCards, reportTemplate } from './meme-card.js?v=7';
+import { memeCard, downloadMeme, paintMemeCards, reportTemplate } from './meme-card.js?v=10';
 import { esc } from './ui.js';
 
 const key = 'meme-social:guest-recap:v1';

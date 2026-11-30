@@ -1,7 +1,9 @@
-import { templateReportLink } from './meme-card.js?v=7';
+import { templateReportLink } from './meme-card.js?v=10';
+import { templateReference } from './catalog.js?v=10';
+import { collectReportContext } from './report-context.js';
 import { feedbackTopics } from './feedback-catalog.js?v=2';
 import { applyAdjustments } from './feedback-adjustments.js';
-import { lastDiagnosticId } from './diagnostics.js?v=7';
+import { lastDiagnosticId } from './diagnostics.js?v=10';
 import { isPages, studioOrigin } from './transport.js';
 import { esc } from './ui.js';
 
@@ -71,15 +73,17 @@ export function setupFeedback({ panel, openPanel }) {
     panel.querySelector('.feedback-result button').focus();
   }
 
-  async function open(template) {
+  async function open(template, context = collectReportContext(template?.area, template?.id)) {
     if (template && !sending) {
       acknowledgement = undefined;
       if (!templateDraft || templateDraft.id !== template.id || templateDraft.area !== template.area)
         templateDraft = { id: template.id, area: template.area, bug: true, message: '' };
     }
     const draft = template ? templateDraft : playerDraft;
-    const templateReference = template
-      ? `<p class="panel-note">Template <code>${esc(template.id)}</code> · ${esc(template.area)}</p>` : '';
+    if (attempt?.draft === draft) context = attempt.context;
+    const id = template?.id || context.templateId;
+    const area = template?.area || context.templateArea || context.view;
+    const reference = id ? `<p class="panel-note">Template ${esc(templateReference(id))} · ${esc(area)}</p>` : '';
     if (acknowledgement) return receipt();
     if (sending) {
       openPanel('Player feedback', '<p role="status" data-feedback-pending>Sending your feedback…</p>');
@@ -95,20 +99,22 @@ export function setupFeedback({ panel, openPanel }) {
     }
     if (!panel.open || !loading.isConnected) return;
     if (!status.enabled || status.provider !== 'zendesk') {
-      const contact = template
-        ? `<a href="${esc(templateReportLink(template.id, template.area))}">Email this layout report</a>`
+      const contact = id
+        ? `<a href="${esc(templateReportLink(id, area))}">Email this layout report</a>`
         : studioContact;
-      openPanel('Player feedback', `<p class="panel-note">In-game feedback is currently closed. ${contact}.</p>${templateReference}`);
+      openPanel('Player feedback', `<p class="panel-note">In-game feedback is currently closed. ${contact}.</p>${reference}`);
       return;
     }
     if (acknowledgement) return receipt();
-    const eventId = lastDiagnosticId();
+    const eventId = lastDiagnosticId(context?.session);
     openPanel('Player feedback', `<form id="feedback-form" class="panel-form">
       ${status.allowText ? `<label for="feedback-message">Your feedback</label>
       <textarea id="feedback-message" name="message" rows="4" maxlength="500" required aria-describedby="feedback-hint"></textarea>
       <p class="panel-note" id="feedback-hint">Your message goes to the studio’s Zendesk inbox. Leave out links, contact details and recovery keys.</p>` : '<p class="panel-note">The studio is currently accepting reports by type only in its Zendesk inbox.</p>'}
+      <p class="panel-note">Your report includes a temporary support reference, browser and screen details, and the current game view.</p>
+      ${reference}
       <label class="feedback-incident"><input type="checkbox" name="bug"> This is a bug</label>
-      <div data-bug-context hidden>${templateReference}
+      <div data-bug-context hidden>
         ${eventId ? '<label class="feedback-incident"><input type="checkbox" name="attach"> Include the reference for my recent game error</label>' : ''}
       </div>
       <button class="btn lime" type="submit" name="sendFeedback">Send feedback</button>
@@ -120,7 +126,7 @@ export function setupFeedback({ panel, openPanel }) {
     const form = panel.querySelector('#feedback-form');
     const { bug, message, attach, ownerPassphrase, queueBuild } = form.elements;
     function showBugContext() {
-      form.querySelector('[data-bug-context]').hidden = !bug.checked || !(template || eventId);
+      form.querySelector('[data-bug-context]').hidden = !bug.checked || !eventId;
       if (!bug.checked && attach) attach.checked = false;
     }
     if (message) {
@@ -137,7 +143,7 @@ export function setupFeedback({ panel, openPanel }) {
       const ownerIntent = Boolean(queueBuild && event.submitter === queueBuild);
       const passphrase = ownerPassphrase?.value || '';
       const error = panel.querySelector('.panel-error');
-      const payload = { provider: 'zendesk', category: bug.checked ? 'game-bug' : 'suggestion' };
+      const payload = { provider: 'zendesk', category: bug.checked ? 'game-bug' : 'suggestion', context };
       if (message) payload.message = message.value.trim();
       if (message && !payload.message) {
         error.textContent = 'Write a message before sending.';
@@ -160,10 +166,10 @@ export function setupFeedback({ panel, openPanel }) {
         message.focus();
         return;
       }
-      if (bug.checked && attach?.checked && eventId) payload.eventId = eventId;
+      if (bug.checked && attach?.checked && eventId && eventId === lastDiagnosticId(context?.session)) payload.eventId = eventId;
       if (bug.checked && template) payload.template = {id: template.id, area: template.area};
       const signature = JSON.stringify([ownerIntent, payload]);
-      if (attempt?.signature !== signature) attempt = { id: crypto.randomUUID(), signature };
+      if (attempt?.signature !== signature) attempt = { id: crypto.randomUUID(), signature, draft, context };
       const controls = Array.from(form.elements);
       controls.forEach((control) => { control.disabled = true; });
       form.setAttribute('aria-busy', 'true');
@@ -190,7 +196,7 @@ export function setupFeedback({ panel, openPanel }) {
         if (form.isConnected) error.textContent = message;
         else if (panel.open && panel.querySelector('[data-feedback-pending]')) {
           sending = false;
-          await open(template);
+          await open(template, context);
           const retry = panel.querySelector('#feedback-form');
           if (retry) {
             panel.querySelector('.panel-error').textContent = message;
@@ -212,8 +218,9 @@ export function setupFeedback({ panel, openPanel }) {
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const template = { id: link.dataset.reportTemplate, area: link.dataset.templateArea };
+    const context = collectReportContext(template.area, template.id);
     link.closest('.ms-export')?.close();
-    open(template);
+    open(template, context);
   });
   panel.addEventListener('close', () => {
     if (panel.querySelector('.feedback-result')) acknowledgement = undefined;
