@@ -152,12 +152,11 @@ export function galleryCard(entry, options) {
   const image = `<img class="ms-template-thumb" src="${esc(entry.thumbnail || entry.poster || entry.src)}"
     alt="${esc(entry.alt || entry.title)}" width="400" height="300" loading="lazy" decoding="async">`;
   const heading = options.titleAction === 'try-template' ? select('title', title)
-    : options.titleAction === 'source' ? templateSourceLink(entry, true) : title;
-  const credit = options.titleAction === 'source' ? '' : templateSourceLink(entry);
+    : options.titleAction === 'source' ? templateSourceLink(entry) : title;
   return `<article class="ms-entry">
     ${options.thumbnailAction === 'try-template' ? select('thumbnail', image) : image}
     <h3>${heading}</h3>
-    <small>${mediaKind(entry)} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'}${credit ? ' · ' + credit : ''}</small>
+    <small>${mediaKind(entry)} · ${entry.boxes?.length ?? 2} caption ${entry.boxes?.length === 1 ? 'box' : 'boxes'}</small>
     <button class="btn" type="button" data-gallery-part="button" data-try-template="${id}"
       aria-label="Try ${title}">Try template</button>
   </article>`;

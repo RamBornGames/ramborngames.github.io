@@ -3,24 +3,18 @@ import { artWidth, captionBoxes, captionLimit } from './template-layouts.js?v=7'
 import { captionArtHeight, drawCaptionBoxes } from './caption-art.js?v=7';
 import { esc } from './ui.js';
 
-export function templateSourceLink(template, showTitle = false) {
-  // For Reddit posts that use an Imgflip-hosted blank, link to that blank.
-  const url = template.blankSource?.startsWith('https://imgflip.com/') ? template.blankSource : template.source;
-  const site = url?.startsWith('https://imgflip.com/') ? 'Imgflip'
-    : /^https:\/\/(?:www\.)?reddit\.com\//.test(url) ? 'Reddit' : '';
-  if (!site) return showTitle ? esc(template.title) : '';
-  const label = esc(`View ${template.title} on ${site} (opens in a new tab)`);
-  const content = showTitle ? esc(template.title) : '<span aria-hidden="true">↗</span>';
-  return `<a class="${showTitle ? 'ms-template-title' : 'ms-source-link'}" href="${esc(url)}" target="_blank"
-    rel="noopener noreferrer" aria-label="${label}" title="${label}">${content}</a>`;
+export function templateSourceLink(template) {
+  const title = esc(template.title);
+  if (!/^https:\/\/(?:www\.)?reddit\.com\//.test(template.source)) return title;
+  const label = esc(`View ${template.title} on Reddit (opens in a new tab)`);
+  return `<a class="ms-template-title" href="${esc(template.source)}" target="_blank"
+    rel="noopener noreferrer" aria-label="${label}" title="${label}">${title}</a>`;
 }
 
 export function memeCard(templateId, lines = [], gallery = false, preview = false) {
   const template = templateById.get(templateId);
   if (!template) return '';
   const alt = esc(template.alt || template.title);
-  const sourceLink = templateSourceLink(template);
-  const credit = sourceLink ? `<figcaption class="ms-template-source">${sourceLink}</figcaption>` : '';
   const frame = template.width && template.height
     ? `class="ms-meme ms-meme-native" style="--ms-media-ratio:${template.width / template.height}"`
     : 'class="ms-meme"';
@@ -40,12 +34,12 @@ export function memeCard(templateId, lines = [], gallery = false, preview = fals
   if (template.boxes) return `<figure ${frame} data-layout="${esc(templateId)}">
     <div class="ms-meme-media">${media}<canvas width="${artWidth}" height="${captionArtHeight(template)}" aria-hidden="true"></canvas></div>
     <div class="ms-sr" ${preview ? 'aria-hidden="true"' : ''}>${template.boxes.map((_, i) =>
-      `<span data-caption-index="${i}">${esc(lines[i] || '')}</span>`).join(' ')}</div>${credit}
+      `<span data-caption-index="${i}">${esc(lines[i] || '')}</span>`).join(' ')}</div>
   </figure>`;
   return `<figure ${frame}>
     <span data-line="0">${esc(lines[0] || (preview ? 'text1' : ''))}</span>
     ${media}
-    <span data-line="1">${esc(lines[1] || (preview ? 'text2' : ''))}</span>${credit}
+    <span data-line="1">${esc(lines[1] || (preview ? 'text2' : ''))}</span>
   </figure>`;
 }
 

@@ -776,21 +776,6 @@
 .ms-meme .ms-caption-placeholder {
   opacity: .62;
 }
-.ms-template-source {
-  text-align: right;
-}
-.ms-source-link {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: #514d55;
-  font: 1rem/1 var(--body);
-  text-decoration: none;
-}
-.ms-export-body > .ms-source-link {
-  justify-self: end;
-}
 .ms-template-title {
   color: inherit;
   text-underline-offset: .15em;

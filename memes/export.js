@@ -1,6 +1,6 @@
 import { artWidth } from './template-layouts.js?v=7';
 import { captionArtHeight, drawCaptionBoxes, wrapCaption } from './caption-art.js?v=7';
-import { reportTemplate, templateSourceLink } from './meme-card.js?v=10';
+import { reportTemplate } from './meme-card.js?v=10';
 import { isPages, studioOrigin } from './transport.js';
 
 async function loadExportSource(template, role, url, signal, load) {
@@ -193,7 +193,7 @@ export function openExport(template, lines) {
   const actions = dialog.querySelector('.ms-export-actions');
   const status = dialog.querySelector('[role=status]');
   const close = control('Close', () => dialog.close(), true);
-  dialog.firstElementChild.insertAdjacentHTML('beforeend', templateSourceLink(template) + reportTemplate(template.id, 'export'));
+  dialog.firstElementChild.insertAdjacentHTML('beforeend', reportTemplate(template.id, 'export'));
   dialog.firstElementChild.append(close);
   document.body.append(dialog);
   dialog.showModal();
