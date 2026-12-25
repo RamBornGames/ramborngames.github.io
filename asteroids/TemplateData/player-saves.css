@@ -89,4 +89,5 @@
 .player-auth-link, .player-auth-providers button { font-weight: 700; }
 .player-auth-providers button:hover, .player-auth-link:hover { background: #173a50; }
 #player-captcha { margin-top: 12px; }
+.player-saves-panel a { color: #9ff4ff; }
 .player-saves-entry:focus-visible, .player-saves-panel :focus-visible { outline: 2px solid #9ff4ff; outline-offset: 3px; }

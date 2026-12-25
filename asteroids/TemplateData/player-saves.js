@@ -2,10 +2,11 @@
   "use strict";
 
   const prefix = "asteroids.player.v1.";
-  const modes = { tap: "Tap Asteroids", launch: "Astronaut Launch", rhythm: "Rhythm Fishing", puzzle: "Puzzle Fishing" };
+  const modes = { tap: "Tap Asteroids", launch: "Astronaut Launch", rhythm: "Rhythm Fishing", puzzle: "Puzzle Fishing", swipe: "Swipe Fishing",
+    orbitSling: "Orbit Sling" };
   const emptySave = {
     version: 1,
-    highScores: { tap: 0, launch: 0, rhythm: 0, puzzle: 0 },
+    highScores: { tap: 0, launch: 0, rhythm: 0, puzzle: 0, swipe: 0, orbitSling: 0 },
     puzzle: { active: false, updatedAt: 0, round: 0, health: 0, hits: 0, resources: 0, score: 0,
       duration: 0, remaining: 0, selectedPiece: 0, pieces: [] }
   };
